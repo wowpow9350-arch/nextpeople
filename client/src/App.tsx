@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import AccountRecovery from "@/pages/AccountRecovery";
+import ProfileSetup from "@/pages/ProfileSetup";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -14,6 +15,7 @@ function Router() {
       <Route path="/" component={Login} />
       <Route path="/register" component={Register} />
       <Route path="/account-recovery" component={AccountRecovery} />
+      <Route path="/profile-setup" component={ProfileSetup} />
       <Route component={NotFound} />
     </Switch>
   );
