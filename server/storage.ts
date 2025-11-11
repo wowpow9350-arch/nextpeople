@@ -1,6 +1,6 @@
 import { db } from "./db";
-import { users, dailyMatches, matchActions, type User, type InsertUser, type DailyMatch, type InsertDailyMatch, type MatchAction, type InsertMatchAction } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
+import { users, dailyMatches, matchActions, conversations, messages, type User, type InsertUser, type DailyMatch, type InsertDailyMatch, type MatchAction, type InsertMatchAction, type Conversation, type InsertConversation, type Message, type InsertMessage } from "@shared/schema";
+import { eq, and, or, desc } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -16,6 +16,13 @@ export interface IStorage {
   
   createMatchAction(action: InsertMatchAction): Promise<MatchAction>;
   getMatchAction(userId: string, targetUserId: string): Promise<MatchAction | undefined>;
+  getMutualMatches(userId: string): Promise<User[]>;
+  
+  getOrCreateConversation(user1Id: string, user2Id: string): Promise<Conversation>;
+  getConversations(userId: string): Promise<(Conversation & { otherUser: User; lastMessage?: Message })[]>;
+  getMessages(conversationId: string): Promise<Message[]>;
+  createMessage(message: InsertMessage): Promise<Message>;
+  markMessagesAsRead(conversationId: string, userId: string): Promise<void>;
 }
 
 export class DbStorage implements IStorage {
@@ -87,6 +94,131 @@ export class DbStorage implements IStorage {
       .from(matchActions)
       .where(and(eq(matchActions.userId, userId), eq(matchActions.targetUserId, targetUserId)));
     return result[0];
+  }
+
+  async getMutualMatches(userId: string): Promise<User[]> {
+    const myLikes = await db
+      .select({ targetUserId: matchActions.targetUserId })
+      .from(matchActions)
+      .where(and(eq(matchActions.userId, userId), eq(matchActions.action, "like")));
+
+    const myLikeIds = myLikes.map(l => l.targetUserId);
+    if (myLikeIds.length === 0) return [];
+
+    const theirLikes = await db
+      .select({ userId: matchActions.userId })
+      .from(matchActions)
+      .where(and(eq(matchActions.action, "like")));
+
+    const mutualIds = theirLikes
+      .filter(l => l.userId && myLikeIds.includes(l.userId))
+      .map(l => l.userId);
+
+    const actualMutualIds: string[] = [];
+    for (const targetId of myLikeIds) {
+      const theirAction = await this.getMatchAction(targetId, userId);
+      if (theirAction?.action === "like") {
+        actualMutualIds.push(targetId);
+      }
+    }
+
+    if (actualMutualIds.length === 0) return [];
+
+    const result = await db
+      .select()
+      .from(users)
+      .where(or(...actualMutualIds.map(id => eq(users.id, id))));
+
+    return result;
+  }
+
+  async getOrCreateConversation(user1Id: string, user2Id: string): Promise<Conversation> {
+    const [smallerId, largerId] = [user1Id, user2Id].sort();
+
+    const existing = await db
+      .select()
+      .from(conversations)
+      .where(
+        or(
+          and(eq(conversations.user1Id, smallerId), eq(conversations.user2Id, largerId)),
+          and(eq(conversations.user1Id, largerId), eq(conversations.user2Id, smallerId))
+        )
+      );
+
+    if (existing[0]) {
+      return existing[0];
+    }
+
+    const result = await db
+      .insert(conversations)
+      .values({ user1Id: smallerId, user2Id: largerId })
+      .returning();
+
+    return result[0];
+  }
+
+  async getConversations(userId: string): Promise<(Conversation & { otherUser: User; lastMessage?: Message })[]> {
+    const convos = await db
+      .select()
+      .from(conversations)
+      .where(or(eq(conversations.user1Id, userId), eq(conversations.user2Id, userId)))
+      .orderBy(desc(conversations.lastMessageAt));
+
+    const result = [];
+    for (const convo of convos) {
+      const otherUserId = convo.user1Id === userId ? convo.user2Id : convo.user1Id;
+      const otherUser = await this.getUser(otherUserId);
+
+      if (!otherUser) continue;
+
+      const lastMessages = await db
+        .select()
+        .from(messages)
+        .where(eq(messages.conversationId, convo.id))
+        .orderBy(desc(messages.createdAt))
+        .limit(1);
+
+      result.push({
+        ...convo,
+        otherUser,
+        lastMessage: lastMessages[0],
+      });
+    }
+
+    return result;
+  }
+
+  async getMessages(conversationId: string): Promise<Message[]> {
+    const result = await db
+      .select()
+      .from(messages)
+      .where(eq(messages.conversationId, conversationId))
+      .orderBy(messages.createdAt);
+
+    return result;
+  }
+
+  async createMessage(insertMessage: InsertMessage): Promise<Message> {
+    const result = await db.insert(messages).values(insertMessage).returning();
+
+    await db
+      .update(conversations)
+      .set({ lastMessageAt: new Date() })
+      .where(eq(conversations.id, insertMessage.conversationId));
+
+    return result[0];
+  }
+
+  async markMessagesAsRead(conversationId: string, userId: string): Promise<void> {
+    await db
+      .update(messages)
+      .set({ isRead: true })
+      .where(
+        and(
+          eq(messages.conversationId, conversationId),
+          eq(messages.isRead, false)
+        )
+      );
   }
 }
 
