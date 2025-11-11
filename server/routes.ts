@@ -155,14 +155,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.json({ matches: [], availableSlots: [] });
       }
 
-      const availableSlots = [11, 14, 17, 20].filter(slot => currentHour >= slot);
+      // 데모 모드: 모든 슬롯 공개
+      const availableSlots = [11, 14, 17, 20];
 
       const matchesWithUsers = await Promise.all(
         allMatches.map(async (match) => {
           const matchedUser = await storage.getUser(match.matchedUserId);
           const action = await storage.getMatchAction(userId, match.matchedUserId);
           
-          const isRevealed = availableSlots.includes(match.timeSlot);
+          const isRevealed = true; // 데모 모드: 항상 공개
           
           return {
             ...match,
