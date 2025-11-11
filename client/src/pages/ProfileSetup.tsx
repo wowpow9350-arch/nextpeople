@@ -82,22 +82,7 @@ export default function ProfileSetup() {
     saveProfileMutation.mutate();
   };
 
-  const isFormValid = 
-    photos.length >= 2 &&
-    bio &&
-    height &&
-    job &&
-    education &&
-    dateStyle &&
-    hobby &&
-    interestField &&
-    offDayActivity &&
-    idealType &&
-    interests.length > 0 &&
-    mbti &&
-    religion &&
-    drinking &&
-    smoking;
+  const isFormValid = true;
 
   return (
     <div className="min-h-screen bg-background py-8 px-4">

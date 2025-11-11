@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Heart } from "lucide-react";
 
 export default function Login() {
+  const [, setLocation] = useLocation();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
@@ -15,6 +16,11 @@ export default function Login() {
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     console.log("Login attempt:", { username, password, rememberMe });
+  };
+
+  const handleSkipToMain = () => {
+    localStorage.setItem("tempUserId", "temp-user-id");
+    setLocation("/main");
   };
 
   return (
@@ -103,6 +109,18 @@ export default function Login() {
                   아이디/비밀번호 찾기
                 </Button>
               </Link>
+            </div>
+
+            <div className="pt-4 border-t">
+              <Button
+                type="button"
+                variant="secondary"
+                className="w-full h-10"
+                onClick={handleSkipToMain}
+                data-testid="button-skip-to-main"
+              >
+                데모로 매칭 페이지 보기
+              </Button>
             </div>
           </form>
         </CardContent>
