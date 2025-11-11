@@ -138,7 +138,6 @@ export default function Matching() {
                     key={match.id}
                     match={match}
                     isUnlocked={slot.isUnlocked}
-                    onAction={handleAction}
                     onViewProfile={() => {
                       if (match.matchedUser) {
                         setSelectedUser(match.matchedUser);
@@ -179,12 +178,11 @@ export default function Matching() {
 interface MatchCardProps {
   match: MatchData;
   isUnlocked: boolean;
-  onAction: (targetUserId: string, action: "like" | "pass") => void;
   onViewProfile: () => void;
   isPending: boolean;
 }
 
-function MatchCard({ match, isUnlocked, onAction, onViewProfile, isPending }: MatchCardProps) {
+function MatchCard({ match, isUnlocked, onViewProfile, isPending }: MatchCardProps) {
   if (!isUnlocked) {
     return (
       <Card className="overflow-hidden">
