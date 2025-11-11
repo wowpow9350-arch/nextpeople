@@ -38,16 +38,17 @@ export default function AccountRecovery() {
       <Card className="w-full max-w-md">
         <CardHeader>
           <div className="flex items-center gap-4 mb-2">
-            <Link href="/">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-10 w-10"
-                data-testid="button-back"
-              >
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-10 w-10"
+              data-testid="button-back"
+              asChild
+            >
+              <Link href="/">
                 <ChevronLeft className="w-5 h-5" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
             <div>
               <CardTitle className="text-2xl font-semibold">계정 찾기</CardTitle>
               <CardDescription>휴대폰 인증으로 계정을 찾아보세요</CardDescription>
@@ -106,11 +107,13 @@ export default function AccountRecovery() {
                   </div>
 
                   <div className="space-y-3">
-                    <Link href="/">
-                      <Button className="w-full h-12" data-testid="link-login">
-                        로그인하기
-                      </Button>
-                    </Link>
+                    <Button 
+                      className="w-full h-12" 
+                      data-testid="link-login"
+                      asChild
+                    >
+                      <Link href="/">로그인하기</Link>
+                    </Button>
                     <Button
                       variant="outline"
                       onClick={() => {

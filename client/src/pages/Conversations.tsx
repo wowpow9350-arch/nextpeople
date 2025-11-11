@@ -46,10 +46,11 @@ export default function Conversations() {
           <p className="text-muted-foreground">
             서로 좋아요를 누르면 대화를 시작할 수 있어요
           </p>
-          <Link href="/matching">
-            <a className="inline-block mt-4 px-6 py-3 bg-primary text-primary-foreground rounded-lg font-medium hover-elevate active-elevate-2">
-              매칭 보러가기
-            </a>
+          <Link 
+            href="/matching"
+            className="inline-block mt-4 px-6 py-3 bg-primary text-primary-foreground rounded-lg font-medium hover-elevate active-elevate-2"
+          >
+            매칭 보러가기
           </Link>
         </div>
       </div>

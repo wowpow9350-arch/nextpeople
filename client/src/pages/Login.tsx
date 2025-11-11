@@ -89,26 +89,22 @@ export default function Login() {
             </Button>
 
             <div className="grid grid-cols-2 gap-3 text-sm">
-              <Link href="/register">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full h-10"
-                  data-testid="link-register"
-                >
-                  회원가입
-                </Button>
-              </Link>
-              <Link href="/account-recovery">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full h-10"
-                  data-testid="link-recovery"
-                >
-                  아이디/비밀번호 찾기
-                </Button>
-              </Link>
+              <Button
+                variant="outline"
+                className="w-full h-10"
+                data-testid="link-register"
+                asChild
+              >
+                <Link href="/register">회원가입</Link>
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full h-10"
+                data-testid="link-recovery"
+                asChild
+              >
+                <Link href="/account-recovery">아이디/비밀번호 찾기</Link>
+              </Button>
             </div>
 
             <div className="pt-4 border-t">

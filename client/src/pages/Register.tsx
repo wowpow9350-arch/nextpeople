@@ -340,15 +340,14 @@ export default function Register() {
                 >
                   시작하기
                 </Button>
-                <Link href="/">
-                  <Button
-                    variant="outline"
-                    className="w-full h-10"
-                    data-testid="link-login"
-                  >
-                    로그인하기
-                  </Button>
-                </Link>
+                <Button
+                  variant="outline"
+                  className="w-full h-10"
+                  data-testid="link-login"
+                  asChild
+                >
+                  <Link href="/">로그인하기</Link>
+                </Button>
               </div>
             </div>
           )}

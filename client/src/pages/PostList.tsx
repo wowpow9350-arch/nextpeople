@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams, Link, useLocation } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Plus, Eye, MessageCircle } from "lucide-react";
+import { Plus, Eye, MessageCircle } from "lucide-react";
 import { type Post, type User } from "@shared/schema";
 import { formatDistanceToNow } from "date-fns";
 import { ko } from "date-fns/locale";
@@ -17,8 +17,6 @@ export default function PostList() {
   const [, setLocation] = useLocation();
   const category = params.category || "free";
 
-  const categoryName = category === "free" ? "자유 게시판" : "셀소 게시판";
-
   const { data: posts, isLoading } = useQuery<PostWithDetails[]>({
     queryKey: ["/api/posts", category],
     queryFn: async () => {
@@ -27,6 +25,12 @@ export default function PostList() {
       return response.json();
     },
   });
+
+  const tabs = [
+    { id: "all", label: "전체", path: "/lounge" },
+    { id: "free", label: "자유", path: "/posts/free" },
+    { id: "celeb", label: "셀소", path: "/posts/celeb" },
+  ];
 
   if (isLoading) {
     return (
@@ -38,28 +42,39 @@ export default function PostList() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-2xl mx-auto p-4 space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
+      <div className="border-b bg-background sticky top-14 z-40">
+        <div className="max-w-7xl mx-auto px-4">
+          <div className="flex items-center justify-between">
+            <nav className="flex items-center gap-6">
+              {tabs.map((tab) => (
+                <Link 
+                  key={tab.id} 
+                  href={tab.path}
+                  className={`py-3 px-1 border-b-2 transition-colors ${
+                    (tab.id === "all" && !category) ||
+                    (tab.id === category)
+                      ? "border-foreground text-foreground font-semibold"
+                      : "border-transparent text-muted-foreground hover:text-foreground"
+                  }`}
+                  data-testid={`tab-${tab.id}`}
+                >
+                  {tab.label}
+                </Link>
+              ))}
+            </nav>
             <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setLocation("/lounge")}
-              data-testid="button-back"
+              size="sm"
+              onClick={() => setLocation(`/posts/${category}/new`)}
+              data-testid="button-create-post"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <Plus className="w-4 h-4 mr-1" />
+              글쓰기
             </Button>
-            <h1 className="text-2xl font-semibold">{categoryName}</h1>
           </div>
-          <Button
-            onClick={() => setLocation(`/posts/${category}/new`)}
-            data-testid="button-create-post"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            글쓰기
-          </Button>
         </div>
+      </div>
 
+      <div className="max-w-7xl mx-auto p-4 space-y-3">
         {!posts || posts.length === 0 ? (
           <div className="text-center py-12">
             <p className="text-muted-foreground">아직 작성된 글이 없습니다</p>

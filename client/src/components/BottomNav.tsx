@@ -29,16 +29,16 @@ export default function BottomNav() {
           const Icon = item.icon;
 
           return (
-            <Link key={item.path} href={item.path}>
-              <a
-                className={`flex-1 flex flex-col items-center justify-center py-3 px-4 hover-elevate ${
-                  isActive ? "text-primary" : "text-muted-foreground"
-                }`}
-                data-testid={item.testId}
-              >
-                <Icon className={`w-6 h-6 ${isActive ? "fill-current" : ""}`} />
-                <span className="text-xs mt-1 font-medium">{item.label}</span>
-              </a>
+            <Link 
+              key={item.path} 
+              href={item.path}
+              className={`flex-1 flex flex-col items-center justify-center py-3 px-4 hover-elevate ${
+                isActive ? "text-primary" : "text-muted-foreground"
+              }`}
+              data-testid={item.testId}
+            >
+              <Icon className={`w-6 h-6 ${isActive ? "fill-current" : ""}`} />
+              <span className="text-xs mt-1 font-medium">{item.label}</span>
             </Link>
           );
         })}
