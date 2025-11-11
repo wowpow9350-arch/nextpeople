@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,9 +11,11 @@ import { ChevronLeft, Heart, PartyPopper } from "lucide-react";
 import ProgressIndicator from "@/components/ProgressIndicator";
 import GenderSelector from "@/components/GenderSelector";
 import PhoneVerification from "@/components/PhoneVerification";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Register() {
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
   const [step, setStep] = useState(1);
   
   const [name, setName] = useState("");
@@ -34,9 +38,39 @@ export default function Register() {
   const months = Array.from({ length: 12 }, (_, i) => (i + 1).toString().padStart(2, "0"));
   const days = Array.from({ length: 31 }, (_, i) => (i + 1).toString().padStart(2, "0"));
 
+  const registerMutation = useMutation({
+    mutationFn: async () => {
+      const birthDate = `${birthYear}-${birthMonth}-${birthDay}`;
+      return apiRequest("POST", "/api/auth/register", {
+        name,
+        gender,
+        birthDate,
+        username,
+        password,
+        phone,
+      });
+    },
+    onSuccess: (data: any) => {
+      console.log("Registration successful:", data);
+      localStorage.setItem("tempUserId", data.userId);
+      setStep(5);
+    },
+    onError: (error: any) => {
+      console.error("Registration error:", error);
+      toast({
+        title: "회원가입 실패",
+        description: error.message || "다시 시도해주세요",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleNext = () => {
-    console.log("Moving to step", step + 1);
-    setStep(step + 1);
+    if (step === 4 && isVerified) {
+      registerMutation.mutate();
+    } else {
+      setStep(step + 1);
+    }
   };
 
   const handleBack = () => {
@@ -46,8 +80,7 @@ export default function Register() {
   };
 
   const handleComplete = () => {
-    console.log("Registration complete!");
-    setLocation("/");
+    setLocation("/profile-setup");
   };
 
   return (
@@ -256,11 +289,11 @@ export default function Register() {
 
               <Button
                 onClick={handleNext}
-                disabled={!isVerified}
+                disabled={!isVerified || registerMutation.isPending}
                 className="w-full h-12"
                 data-testid="button-next"
               >
-                다음
+                {registerMutation.isPending ? "가입 중..." : "다음"}
               </Button>
             </div>
           )}

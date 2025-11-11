@@ -4,6 +4,15 @@ import { storage } from "./storage";
 import { insertMatchActionSchema } from "@shared/schema";
 import { z } from "zod";
 
+const registerSchema = z.object({
+  name: z.string(),
+  gender: z.string(),
+  birthDate: z.string(),
+  username: z.string(),
+  password: z.string(),
+  phone: z.string(),
+});
+
 const profileUpdateSchema = z.object({
   userId: z.string(),
   photos: z.array(z.string()).optional(),
@@ -35,6 +44,35 @@ const matchActionRequestSchema = z.object({
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
+  app.post("/api/auth/register", async (req, res) => {
+    try {
+      const validatedData = registerSchema.parse(req.body);
+      
+      const existingUser = await storage.getUserByUsername(validatedData.username);
+      if (existingUser) {
+        return res.status(400).json({ error: "Username already exists" });
+      }
+
+      const existingPhone = await storage.getUserByPhone(validatedData.phone);
+      if (existingPhone) {
+        return res.status(400).json({ error: "Phone number already registered" });
+      }
+
+      const newUser = await storage.createUser({
+        ...validatedData,
+        profileCompleted: false,
+      });
+
+      res.json({ userId: newUser.id, user: newUser });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid registration data", details: error.errors });
+      }
+      console.error("Registration error:", error);
+      res.status(500).json({ error: "Failed to register user" });
+    }
+  });
+
   app.put("/api/profile", async (req, res) => {
     try {
       const validatedData = profileUpdateSchema.parse(req.body);
