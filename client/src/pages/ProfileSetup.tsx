@@ -20,6 +20,13 @@ export default function ProfileSetup() {
   const [education, setEducation] = useState("");
   const [height, setHeight] = useState("");
   
+  const [dateStyle, setDateStyle] = useState("");
+  const [hobby, setHobby] = useState("");
+  const [interestField, setInterestField] = useState("");
+  const [offDayActivity, setOffDayActivity] = useState("");
+  
+  const [idealType, setIdealType] = useState("");
+  
   const [interests, setInterests] = useState<string[]>([]);
   
   const [mbti, setMbti] = useState("");
@@ -38,6 +45,11 @@ export default function ProfileSetup() {
     height &&
     job &&
     education &&
+    dateStyle &&
+    hobby &&
+    interestField &&
+    offDayActivity &&
+    idealType &&
     interests.length > 0 &&
     mbti &&
     religion &&
@@ -92,6 +104,87 @@ export default function ProfileSetup() {
                 {bio.length}/150
               </p>
             </div>
+
+            <Separator />
+
+            <div className="space-y-4">
+              <div>
+                <h3 className="font-medium mb-3">Self Interview</h3>
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="dateStyle">1. 어떤 데이트를 하고 싶나요?</Label>
+                    <Input
+                      id="dateStyle"
+                      type="text"
+                      placeholder="예: 맛집 탐방, 영화 보기, 산책 등"
+                      value={dateStyle}
+                      onChange={(e) => setDateStyle(e.target.value)}
+                      className="h-12"
+                      data-testid="input-date-style"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="hobby">2. 평소 즐기는 취미는 무엇인가요?</Label>
+                    <Input
+                      id="hobby"
+                      type="text"
+                      placeholder="예: 독서, 운동, 요리 등"
+                      value={hobby}
+                      onChange={(e) => setHobby(e.target.value)}
+                      className="h-12"
+                      data-testid="input-hobby"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="interestField">3. 어떤 분야에 관심이 많은가요?</Label>
+                    <Input
+                      id="interestField"
+                      type="text"
+                      placeholder="예: 음악, 패션, 기술 등"
+                      value={interestField}
+                      onChange={(e) => setInterestField(e.target.value)}
+                      className="h-12"
+                      data-testid="input-interest-field"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="offDayActivity">4. 일하지 않는 날에는 무엇을 하나요?</Label>
+                    <Input
+                      id="offDayActivity"
+                      type="text"
+                      placeholder="예: 친구와 만남, 집에서 휴식 등"
+                      value={offDayActivity}
+                      onChange={(e) => setOffDayActivity(e.target.value)}
+                      className="h-12"
+                      data-testid="input-off-day-activity"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <Separator />
+
+            <div className="space-y-2">
+              <Label htmlFor="idealType">원하는 이상형</Label>
+              <Textarea
+                id="idealType"
+                placeholder="어떤 사람과 만나고 싶은지 자유롭게 작성해주세요"
+                value={idealType}
+                onChange={(e) => setIdealType(e.target.value)}
+                className="resize-none h-24"
+                maxLength={200}
+                data-testid="input-ideal-type"
+              />
+              <p className="text-xs text-muted-foreground text-right">
+                {idealType.length}/200
+              </p>
+            </div>
+
+            <Separator />
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
