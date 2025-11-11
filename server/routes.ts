@@ -6,6 +6,7 @@ import { z } from "zod";
 
 const registerSchema = z.object({
   name: z.string(),
+  nickname: z.string(),
   gender: z.string(),
   birthDate: z.string(),
   username: z.string(),

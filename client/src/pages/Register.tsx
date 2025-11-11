@@ -19,6 +19,7 @@ export default function Register() {
   const [step, setStep] = useState(1);
   
   const [name, setName] = useState("");
+  const [nickname, setNickname] = useState("");
   const [gender, setGender] = useState("");
   
   const [birthYear, setBirthYear] = useState("");
@@ -43,6 +44,7 @@ export default function Register() {
       const birthDate = `${birthYear}-${birthMonth}-${birthDay}`;
       return apiRequest("POST", "/api/auth/register", {
         name,
+        nickname,
         gender,
         birthDate,
         username,
@@ -129,13 +131,29 @@ export default function Register() {
               </div>
 
               <div className="space-y-2">
+                <Label htmlFor="nickname">별명</Label>
+                <Input
+                  id="nickname"
+                  type="text"
+                  placeholder="별명을 입력하세요"
+                  value={nickname}
+                  onChange={(e) => setNickname(e.target.value)}
+                  className="h-12"
+                  data-testid="input-nickname"
+                />
+                <p className="text-xs text-muted-foreground">
+                  매칭에서 표시될 이름입니다
+                </p>
+              </div>
+
+              <div className="space-y-2">
                 <Label>성별</Label>
                 <GenderSelector value={gender} onChange={setGender} />
               </div>
 
               <Button
                 onClick={handleNext}
-                disabled={!name || !gender}
+                disabled={!name || !nickname || !gender}
                 className="w-full h-12"
                 data-testid="button-next"
               >
