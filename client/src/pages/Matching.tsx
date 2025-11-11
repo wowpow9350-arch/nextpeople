@@ -77,7 +77,7 @@ export default function Matching() {
   const groupedMatches = timeSlots.map((slot) => ({
     ...slot,
     matches: matches.filter((m) => m.timeSlot === slot.hour),
-    isUnlocked: currentHour >= slot.hour,
+    isUnlocked: true, // 데모 모드: 모든 시간대 공개
   }));
 
   if (isLoading) {
