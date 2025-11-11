@@ -37,6 +37,10 @@ Preferred communication style: Simple, everyday language.
 - Match generation (`POST /api/matches/generate`)
 - Match actions (`POST /api/matches/action`)
 - Daily matches retrieval (`GET /api/matches/today/:userId`)
+- Conversations list (`GET /api/conversations/:userId`)
+- Conversation messages (`GET /api/conversations/:conversationId/messages`)
+- Send message (`POST /api/conversations/:conversationId/messages`)
+- Mark messages as read (`PUT /api/messages/read/:conversationId`)
 
 **Middleware**: 
 - JSON body parsing with raw body capture for webhooks
@@ -55,6 +59,8 @@ Preferred communication style: Simple, everyday language.
 - `users` table: Core user profile with authentication credentials, personal details, lifestyle preferences, and profile completion status
 - `dailyMatches` table: Time-slotted match records linking users with reveal timestamps
 - `matchActions` table: User interactions (like/pass) on matches
+- `conversations` table: 1:1 chat conversations between mutually matched users
+- `messages` table: Individual messages within conversations with read status tracking
 
 **Key Design Decisions**:
 - UUID primary keys for all tables

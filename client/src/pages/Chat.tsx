@@ -58,16 +58,17 @@ export default function Chat() {
     }
   }, [conversationId, messages, userId]);
 
-  const { data: conversation } = useQuery<ConversationDetails>({
+  const { data: conversations } = useQuery<ConversationDetails[]>({
     queryKey: ["/api/conversations", userId],
     queryFn: async () => {
       const response = await fetch(`/api/conversations?userId=${userId}`);
       if (!response.ok) throw new Error("Failed to fetch conversations");
-      const conversations = await response.json();
-      return conversations.find((c: ConversationDetails) => c.id === conversationId);
+      return response.json();
     },
     enabled: !!conversationId,
   });
+
+  const conversation = conversations?.find((c) => c.id === conversationId);
 
   const sendMessageMutation = useMutation({
     mutationFn: async (content: string) => {
