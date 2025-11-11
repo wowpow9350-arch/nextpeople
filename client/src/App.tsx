@@ -10,7 +10,15 @@ import ProfileSetup from "@/pages/ProfileSetup";
 import Matching from "@/pages/Matching";
 import Conversations from "@/pages/Conversations";
 import Chat from "@/pages/Chat";
+import Lounge from "@/pages/Lounge";
+import PostList from "@/pages/PostList";
+import PostDetail from "@/pages/PostDetail";
+import PostCreate from "@/pages/PostCreate";
+import Search from "@/pages/Search";
+import Shop from "@/pages/Shop";
+import Profile from "@/pages/Profile";
 import NotFound from "@/pages/not-found";
+import TopNav from "@/components/TopNav";
 import BottomNav from "@/components/BottomNav";
 
 function Router() {
@@ -21,8 +29,19 @@ function Router() {
     location === "/conversations" ||
     location.startsWith("/chat/");
 
+  const showTopNav = 
+    location === "/matching" || 
+    location === "/conversations" ||
+    location.startsWith("/chat/") ||
+    location.startsWith("/lounge") ||
+    location.startsWith("/posts/") ||
+    location.startsWith("/search") ||
+    location.startsWith("/shop") ||
+    location.startsWith("/profile");
+
   return (
     <>
+      {showTopNav && <TopNav />}
       <div className={showBottomNav ? "pb-16" : ""}>
         <Switch>
           <Route path="/" component={Login} />
@@ -32,6 +51,13 @@ function Router() {
           <Route path="/matching" component={Matching} />
           <Route path="/conversations" component={Conversations} />
           <Route path="/chat/:conversationId" component={Chat} />
+          <Route path="/lounge" component={Lounge} />
+          <Route path="/posts/:category" component={PostList} />
+          <Route path="/posts/:category/new" component={PostCreate} />
+          <Route path="/posts/:category/:postId" component={PostDetail} />
+          <Route path="/search" component={Search} />
+          <Route path="/shop" component={Shop} />
+          <Route path="/profile" component={Profile} />
           <Route component={NotFound} />
         </Switch>
       </div>
