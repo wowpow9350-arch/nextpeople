@@ -142,9 +142,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/matches/today", async (req, res) => {
+  app.get("/api/matches/today/:userId", async (req, res) => {
     try {
-      const userId = z.string().parse(req.query.userId);
+      const userId = z.string().parse(req.params.userId);
 
       const today = new Date().toISOString().split('T')[0];
       const currentHour = new Date().getHours();
