@@ -20,7 +20,7 @@ export default function Login() {
 
   const handleSkipToMain = () => {
     localStorage.setItem("tempUserId", "temp-user-id");
-    setLocation("/main");
+    setLocation("/matching");
   };
 
   return (

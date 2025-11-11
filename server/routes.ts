@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertMatchActionSchema } from "@shared/schema";
+import { insertMatchActionSchema, insertMessageSchema } from "@shared/schema";
 import { z } from "zod";
 
 const registerSchema = z.object({
@@ -42,6 +42,13 @@ const matchActionRequestSchema = z.object({
   targetUserId: z.string(),
   action: z.enum(["like", "pass"]),
 });
+
+const conversationCreateSchema = z.object({
+  user1Id: z.string(),
+  user2Id: z.string(),
+});
+
+const messageCreateSchema = insertMessageSchema;
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
@@ -208,6 +215,80 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       console.error("Match action error:", error);
       res.status(500).json({ error: "Failed to save action" });
+    }
+  });
+
+  app.get("/api/conversations", async (req, res) => {
+    try {
+      const userId = z.string().parse(req.query.userId);
+      const conversations = await storage.getConversations(userId);
+      res.json(conversations);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid user ID" });
+      }
+      console.error("Get conversations error:", error);
+      res.status(500).json({ error: "Failed to get conversations" });
+    }
+  });
+
+  app.post("/api/conversations", async (req, res) => {
+    try {
+      const validatedData = conversationCreateSchema.parse(req.body);
+      const { user1Id, user2Id } = validatedData;
+
+      const conversation = await storage.getOrCreateConversation(user1Id, user2Id);
+      res.json(conversation);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid conversation data", details: error.errors });
+      }
+      console.error("Create conversation error:", error);
+      res.status(500).json({ error: "Failed to create conversation" });
+    }
+  });
+
+  app.get("/api/conversations/:conversationId/messages", async (req, res) => {
+    try {
+      const conversationId = z.string().parse(req.params.conversationId);
+      const messages = await storage.getMessages(conversationId);
+      res.json(messages);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid conversation ID" });
+      }
+      console.error("Get messages error:", error);
+      res.status(500).json({ error: "Failed to get messages" });
+    }
+  });
+
+  app.post("/api/messages", async (req, res) => {
+    try {
+      const validatedData = messageCreateSchema.parse(req.body);
+      const message = await storage.createMessage(validatedData);
+      res.json(message);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid message data", details: error.errors });
+      }
+      console.error("Create message error:", error);
+      res.status(500).json({ error: "Failed to create message" });
+    }
+  });
+
+  app.put("/api/messages/read/:conversationId", async (req, res) => {
+    try {
+      const conversationId = z.string().parse(req.params.conversationId);
+      const userId = z.string().parse(req.body.userId);
+      
+      await storage.markMessagesAsRead(conversationId, userId);
+      res.json({ success: true });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid request" });
+      }
+      console.error("Mark messages as read error:", error);
+      res.status(500).json({ error: "Failed to mark messages as read" });
     }
   });
 
