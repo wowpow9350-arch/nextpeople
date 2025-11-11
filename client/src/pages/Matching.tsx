@@ -23,6 +23,7 @@ interface MatchData {
 
 export default function Matching() {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [selectedMatch, setSelectedMatch] = useState<MatchData | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
 
   const userId = "temp-user-id";
@@ -138,7 +139,12 @@ export default function Matching() {
                     match={match}
                     isUnlocked={slot.isUnlocked}
                     onAction={handleAction}
-                    onViewProfile={() => match.matchedUser && setSelectedUser(match.matchedUser)}
+                    onViewProfile={() => {
+                      if (match.matchedUser) {
+                        setSelectedUser(match.matchedUser);
+                        setSelectedMatch(match);
+                      }
+                    }}
                     isPending={actionMutation.isPending}
                   />
                 ))}
@@ -148,12 +154,22 @@ export default function Matching() {
         </div>
       </div>
 
-      <Dialog open={!!selectedUser} onOpenChange={() => setSelectedUser(null)}>
+      <Dialog open={!!selectedUser} onOpenChange={() => {
+        setSelectedUser(null);
+        setSelectedMatch(null);
+      }}>
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>프로필</DialogTitle>
           </DialogHeader>
-          {selectedUser && <UserProfile user={selectedUser} />}
+          {selectedUser && selectedMatch && (
+            <UserProfile
+              user={selectedUser}
+              match={selectedMatch}
+              onAction={handleAction}
+              isPending={actionMutation.isPending}
+            />
+          )}
         </DialogContent>
       </Dialog>
     </div>
@@ -199,17 +215,17 @@ function MatchCard({ match, isUnlocked, onAction, onViewProfile, isPending }: Ma
         {user.photos && user.photos.length > 0 ? (
           <img
             src={user.photos[0]}
-            alt={user.name}
+            alt={user.nickname || user.name}
             className="w-full h-full object-cover"
           />
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
-            <p className="text-4xl font-bold text-primary/30">{user.name[0]}</p>
+            <p className="text-4xl font-bold text-primary/30">{(user.nickname || user.name)[0]}</p>
           </div>
         )}
         <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-4">
           <h3 className="text-white text-xl font-semibold">
-            {user.name}, {age}
+            {user.nickname || user.name}, {age}
           </h3>
           <div className="flex gap-2 mt-2 flex-wrap">
             {user.job && (
@@ -237,30 +253,7 @@ function MatchCard({ match, isUnlocked, onAction, onViewProfile, isPending }: Ma
         >
           프로필 보기
         </Button>
-        {!hasAction ? (
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              className="flex-1"
-              onClick={() => onAction(user.id, "pass")}
-              disabled={isPending}
-              data-testid={`button-pass-${user.id}`}
-            >
-              <X className="w-4 h-4 mr-1" />
-              패스
-            </Button>
-            <Button
-              variant="default"
-              className="flex-1 bg-primary"
-              onClick={() => onAction(user.id, "like")}
-              disabled={isPending}
-              data-testid={`button-like-${user.id}`}
-            >
-              <Heart className="w-4 h-4 mr-1" />
-              좋아요
-            </Button>
-          </div>
-        ) : (
+        {hasAction && (
           <div className="text-center py-2">
             <Badge variant={match.action === "like" ? "default" : "secondary"}>
               {match.action === "like" ? "좋아요를 보냈습니다" : "패스했습니다"}
@@ -272,10 +265,19 @@ function MatchCard({ match, isUnlocked, onAction, onViewProfile, isPending }: Ma
   );
 }
 
-function UserProfile({ user }: { user: User }) {
+interface UserProfileProps {
+  user: User;
+  match: MatchData;
+  onAction: (targetUserId: string, action: "like" | "pass") => void;
+  isPending: boolean;
+}
+
+function UserProfile({ user, match, onAction, isPending }: UserProfileProps) {
   const age = user.birthDate
     ? new Date().getFullYear() - new Date(user.birthDate).getFullYear()
     : null;
+
+  const hasAction = !!match.action;
 
   return (
     <div className="space-y-6">
@@ -284,7 +286,7 @@ function UserProfile({ user }: { user: User }) {
           <img
             key={idx}
             src={photo}
-            alt={`${user.name} ${idx + 1}`}
+            alt={`${user.nickname || user.name} ${idx + 1}`}
             className="w-full aspect-square object-cover rounded-md"
           />
         ))}
@@ -295,8 +297,8 @@ function UserProfile({ user }: { user: User }) {
           <h3 className="font-semibold text-lg mb-2">기본 정보</h3>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
-              <span className="text-muted-foreground">이름</span>
-              <span>{user.name}, {age}세</span>
+              <span className="text-muted-foreground">별명</span>
+              <span>{user.nickname || user.name}, {age}세</span>
             </div>
             {user.height && (
               <div className="flex justify-between">
@@ -407,6 +409,37 @@ function UserProfile({ user }: { user: User }) {
             )}
           </div>
         </div>
+
+        {!hasAction ? (
+          <div className="flex gap-3 pt-4">
+            <Button
+              variant="outline"
+              className="flex-1 h-12"
+              onClick={() => onAction(user.id, "pass")}
+              disabled={isPending}
+              data-testid={`button-pass-${user.id}`}
+            >
+              <X className="w-5 h-5 mr-2" />
+              패스
+            </Button>
+            <Button
+              variant="default"
+              className="flex-1 h-12 bg-primary"
+              onClick={() => onAction(user.id, "like")}
+              disabled={isPending}
+              data-testid={`button-like-${user.id}`}
+            >
+              <Heart className="w-5 h-5 mr-2" />
+              좋아요
+            </Button>
+          </div>
+        ) : (
+          <div className="text-center pt-4">
+            <Badge variant={match.action === "like" ? "default" : "secondary"} className="text-base px-4 py-2">
+              {match.action === "like" ? "좋아요를 보냈습니다" : "패스했습니다"}
+            </Badge>
+          </div>
+        )}
       </div>
     </div>
   );
