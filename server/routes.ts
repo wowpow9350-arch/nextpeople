@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertMatchActionSchema, insertMessageSchema } from "@shared/schema";
+import { insertMatchActionSchema, insertMessageSchema, insertPostSchema, insertPostCommentSchema } from "@shared/schema";
 import { z } from "zod";
 
 const registerSchema = z.object({
@@ -289,6 +289,88 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       console.error("Mark messages as read error:", error);
       res.status(500).json({ error: "Failed to mark messages as read" });
+    }
+  });
+
+  app.get("/api/posts", async (req, res) => {
+    try {
+      const category = req.query.category ? z.string().parse(req.query.category) : undefined;
+      const posts = await storage.getPosts(category);
+      res.json(posts);
+    } catch (error) {
+      console.error("Get posts error:", error);
+      res.status(500).json({ error: "Failed to get posts" });
+    }
+  });
+
+  app.get("/api/posts/search", async (req, res) => {
+    try {
+      const query = z.string().parse(req.query.q);
+      const posts = await storage.searchPosts(query);
+      res.json(posts);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Search query is required" });
+      }
+      console.error("Search posts error:", error);
+      res.status(500).json({ error: "Failed to search posts" });
+    }
+  });
+
+  app.get("/api/posts/:postId", async (req, res) => {
+    try {
+      const postId = z.string().parse(req.params.postId);
+      const post = await storage.getPost(postId);
+      
+      if (!post) {
+        return res.status(404).json({ error: "Post not found" });
+      }
+
+      await storage.incrementViewCount(postId);
+      res.json(post);
+    } catch (error) {
+      console.error("Get post error:", error);
+      res.status(500).json({ error: "Failed to get post" });
+    }
+  });
+
+  app.post("/api/posts", async (req, res) => {
+    try {
+      const validatedData = insertPostSchema.parse(req.body);
+      const post = await storage.createPost(validatedData);
+      res.json(post);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid post data", details: error.errors });
+      }
+      console.error("Create post error:", error);
+      res.status(500).json({ error: "Failed to create post" });
+    }
+  });
+
+  app.get("/api/posts/:postId/comments", async (req, res) => {
+    try {
+      const postId = z.string().parse(req.params.postId);
+      const comments = await storage.getPostComments(postId);
+      res.json(comments);
+    } catch (error) {
+      console.error("Get comments error:", error);
+      res.status(500).json({ error: "Failed to get comments" });
+    }
+  });
+
+  app.post("/api/posts/:postId/comments", async (req, res) => {
+    try {
+      const postId = z.string().parse(req.params.postId);
+      const validatedData = insertPostCommentSchema.parse(req.body);
+      const comment = await storage.createPostComment({ ...validatedData, postId });
+      res.json(comment);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid comment data", details: error.errors });
+      }
+      console.error("Create comment error:", error);
+      res.status(500).json({ error: "Failed to create comment" });
     }
   });
 

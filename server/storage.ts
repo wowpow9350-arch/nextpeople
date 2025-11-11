@@ -1,6 +1,6 @@
 import { db } from "./db";
-import { users, dailyMatches, matchActions, conversations, messages, type User, type InsertUser, type DailyMatch, type InsertDailyMatch, type MatchAction, type InsertMatchAction, type Conversation, type InsertConversation, type Message, type InsertMessage } from "@shared/schema";
-import { eq, and, or, desc } from "drizzle-orm";
+import { users, dailyMatches, matchActions, conversations, messages, posts, postComments, type User, type InsertUser, type DailyMatch, type InsertDailyMatch, type MatchAction, type InsertMatchAction, type Conversation, type InsertConversation, type Message, type InsertMessage, type Post, type InsertPost, type PostComment, type InsertPostComment } from "@shared/schema";
+import { eq, and, or, desc, like, sql } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -23,6 +23,15 @@ export interface IStorage {
   getMessages(conversationId: string): Promise<Message[]>;
   createMessage(message: InsertMessage): Promise<Message>;
   markMessagesAsRead(conversationId: string, userId: string): Promise<void>;
+  
+  getPosts(category?: string): Promise<(Post & { author: User; commentCount: number })[]>;
+  getPost(id: string): Promise<(Post & { author: User }) | undefined>;
+  createPost(post: InsertPost): Promise<Post>;
+  incrementViewCount(postId: string): Promise<void>;
+  searchPosts(query: string): Promise<(Post & { author: User })[]>;
+  
+  getPostComments(postId: string): Promise<(PostComment & { author: User })[]>;
+  createPostComment(comment: InsertPostComment): Promise<PostComment>;
 }
 
 export class DbStorage implements IStorage {
@@ -219,6 +228,113 @@ export class DbStorage implements IStorage {
           eq(messages.isRead, false)
         )
       );
+  }
+
+  async getPosts(category?: string): Promise<(Post & { author: User; commentCount: number })[]> {
+    const postsQuery = category
+      ? db.select().from(posts).where(eq(posts.category, category)).orderBy(desc(posts.createdAt))
+      : db.select().from(posts).orderBy(desc(posts.createdAt));
+
+    const allPosts = await postsQuery;
+
+    const result = [];
+    for (const post of allPosts) {
+      const author = await this.getUser(post.userId);
+      if (!author) continue;
+
+      const comments = await db
+        .select()
+        .from(postComments)
+        .where(eq(postComments.postId, post.id));
+
+      result.push({
+        ...post,
+        author,
+        commentCount: comments.length,
+      });
+    }
+
+    return result;
+  }
+
+  async getPost(id: string): Promise<(Post & { author: User }) | undefined> {
+    const result = await db.select().from(posts).where(eq(posts.id, id));
+    const post = result[0];
+    
+    if (!post) return undefined;
+
+    const author = await this.getUser(post.userId);
+    if (!author) return undefined;
+
+    return {
+      ...post,
+      author,
+    };
+  }
+
+  async createPost(insertPost: InsertPost): Promise<Post> {
+    const result = await db.insert(posts).values(insertPost).returning();
+    return result[0];
+  }
+
+  async incrementViewCount(postId: string): Promise<void> {
+    await db
+      .update(posts)
+      .set({ viewCount: sql`${posts.viewCount} + 1` })
+      .where(eq(posts.id, postId));
+  }
+
+  async searchPosts(query: string): Promise<(Post & { author: User })[]> {
+    const searchPattern = `%${query}%`;
+    const foundPosts = await db
+      .select()
+      .from(posts)
+      .where(
+        or(
+          like(posts.title, searchPattern),
+          like(posts.content, searchPattern)
+        )
+      )
+      .orderBy(desc(posts.createdAt));
+
+    const result = [];
+    for (const post of foundPosts) {
+      const author = await this.getUser(post.userId);
+      if (!author) continue;
+
+      result.push({
+        ...post,
+        author,
+      });
+    }
+
+    return result;
+  }
+
+  async getPostComments(postId: string): Promise<(PostComment & { author: User })[]> {
+    const comments = await db
+      .select()
+      .from(postComments)
+      .where(eq(postComments.postId, postId))
+      .orderBy(postComments.createdAt);
+
+    const result = [];
+    for (const comment of comments) {
+      const author = await this.getUser(comment.userId);
+      if (!author) continue;
+
+      result.push({
+        ...comment,
+        author,
+      });
+    }
+
+    return result;
+  }
+
+  async createPostComment(insertComment: InsertPostComment): Promise<PostComment> {
+    const result = await db.insert(postComments).values(insertComment).returning();
+    return result[0];
   }
 }
 
