@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Search, CreditCard, MapPin, Bell } from "lucide-react";
+import { Search, ShoppingBag, Bell, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function TopNav() {
@@ -30,19 +30,11 @@ export default function TopNav() {
           </Link>
 
           <Link 
-            href="/profile" 
-            className="p-2 rounded-md hover-elevate active-elevate-2" 
-            data-testid="button-my"
-          >
-            <CreditCard className="w-5 h-5" />
-          </Link>
-
-          <Link 
             href="/shop" 
             className="p-2 rounded-md hover-elevate active-elevate-2" 
             data-testid="button-shop"
           >
-            <MapPin className="w-5 h-5" />
+            <ShoppingBag className="w-5 h-5" />
           </Link>
 
           <Link 
@@ -51,6 +43,14 @@ export default function TopNav() {
             data-testid="button-notifications"
           >
             <Bell className="w-5 h-5" />
+          </Link>
+
+          <Link 
+            href="/profile" 
+            className="p-2 rounded-md hover-elevate active-elevate-2" 
+            data-testid="button-profile"
+          >
+            <User className="w-5 h-5" />
           </Link>
         </nav>
       </div>
