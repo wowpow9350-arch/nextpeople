@@ -1,5 +1,8 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +15,7 @@ import InterestSelector from "@/components/InterestSelector";
 
 export default function ProfileSetup() {
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
   
   const [photos, setPhotos] = useState<string[]>([]);
   
@@ -34,9 +38,48 @@ export default function ProfileSetup() {
   const [drinking, setDrinking] = useState("");
   const [smoking, setSmoking] = useState("");
 
+  const saveProfileMutation = useMutation({
+    mutationFn: async () => {
+      const userId = localStorage.getItem("tempUserId") || "temp-user-id";
+      
+      return apiRequest("PUT", "/api/profile", {
+        userId,
+        photos,
+        bio,
+        height: height ? parseInt(height) : undefined,
+        job,
+        education,
+        dateStyle,
+        hobby,
+        interestField,
+        offDayActivity,
+        idealType,
+        interests,
+        mbti,
+        religion,
+        drinking,
+        smoking,
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "프로필이 저장되었습니다",
+        description: "이제 매칭을 시작할 수 있습니다!",
+      });
+      setLocation("/main");
+    },
+    onError: (error) => {
+      toast({
+        title: "프로필 저장 실패",
+        description: "다시 시도해주세요",
+        variant: "destructive",
+      });
+      console.error("Profile save error:", error);
+    },
+  });
+
   const handleComplete = () => {
-    console.log("Profile setup complete!");
-    setLocation("/main");
+    saveProfileMutation.mutate();
   };
 
   const isFormValid = 
@@ -328,11 +371,11 @@ export default function ProfileSetup() {
         <div className="flex gap-3 sticky bottom-4 bg-background p-4 rounded-lg border shadow-lg">
           <Button
             onClick={handleComplete}
-            disabled={!isFormValid}
+            disabled={!isFormValid || saveProfileMutation.isPending}
             className="flex-1 h-12"
             data-testid="button-complete"
           >
-            프로필 완성하기
+            {saveProfileMutation.isPending ? "저장 중..." : "프로필 완성하기"}
           </Button>
         </div>
       </div>

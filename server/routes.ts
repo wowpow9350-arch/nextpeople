@@ -1,13 +1,175 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { insertMatchActionSchema } from "@shared/schema";
+import { z } from "zod";
+
+const profileUpdateSchema = z.object({
+  userId: z.string(),
+  photos: z.array(z.string()).optional(),
+  bio: z.string().optional(),
+  height: z.number().optional(),
+  job: z.string().optional(),
+  education: z.string().optional(),
+  dateStyle: z.string().optional(),
+  hobby: z.string().optional(),
+  interestField: z.string().optional(),
+  offDayActivity: z.string().optional(),
+  idealType: z.string().optional(),
+  interests: z.array(z.string()).optional(),
+  mbti: z.string().optional(),
+  religion: z.string().optional(),
+  drinking: z.string().optional(),
+  smoking: z.string().optional(),
+});
+
+const matchGenerateSchema = z.object({
+  userId: z.string(),
+});
+
+const matchActionRequestSchema = z.object({
+  userId: z.string(),
+  targetUserId: z.string(),
+  action: z.enum(["like", "pass"]),
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  
+  app.put("/api/profile", async (req, res) => {
+    try {
+      const validatedData = profileUpdateSchema.parse(req.body);
+      const { userId, ...profileData } = validatedData;
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+      const updatedUser = await storage.updateUserProfile(userId, {
+        ...profileData,
+        profileCompleted: true,
+      });
+
+      if (!updatedUser) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      res.json(updatedUser);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid profile data", details: error.errors });
+      }
+      console.error("Profile update error:", error);
+      res.status(500).json({ error: "Failed to update profile" });
+    }
+  });
+
+  app.post("/api/matches/generate", async (req, res) => {
+    try {
+      const validatedData = matchGenerateSchema.parse(req.body);
+      const { userId } = validatedData;
+
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      const today = new Date().toISOString().split('T')[0];
+      const existingMatches = await storage.getDailyMatches(userId, today);
+
+      if (existingMatches.length >= 8) {
+        return res.json({ message: "Matches already generated for today", matches: existingMatches });
+      }
+
+      const potentialMatches = await storage.getPotentialMatches(userId, user.gender, 8);
+      
+      const timeSlots = [11, 14, 17, 20];
+      const matches = [];
+
+      for (let i = 0; i < Math.min(8, potentialMatches.length); i++) {
+        const timeSlotIndex = Math.floor(i / 2);
+        const match = await storage.createDailyMatch({
+          userId,
+          matchedUserId: potentialMatches[i].id,
+          matchDate: today,
+          timeSlot: timeSlots[timeSlotIndex],
+          revealedAt: null,
+        });
+        matches.push(match);
+      }
+
+      res.json({ matches });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid request data", details: error.errors });
+      }
+      console.error("Match generation error:", error);
+      res.status(500).json({ error: "Failed to generate matches" });
+    }
+  });
+
+  app.get("/api/matches/today", async (req, res) => {
+    try {
+      const userId = z.string().parse(req.query.userId);
+
+      const today = new Date().toISOString().split('T')[0];
+      const currentHour = new Date().getHours();
+
+      const allMatches = await storage.getDailyMatches(userId, today);
+
+      if (allMatches.length === 0) {
+        return res.json({ matches: [], availableSlots: [] });
+      }
+
+      const availableSlots = [11, 14, 17, 20].filter(slot => currentHour >= slot);
+
+      const matchesWithUsers = await Promise.all(
+        allMatches.map(async (match) => {
+          const matchedUser = await storage.getUser(match.matchedUserId);
+          const action = await storage.getMatchAction(userId, match.matchedUserId);
+          
+          const isRevealed = availableSlots.includes(match.timeSlot);
+          
+          return {
+            ...match,
+            matchedUser: isRevealed ? matchedUser : null,
+            action: action?.action || null,
+            isRevealed,
+          };
+        })
+      );
+
+      res.json({ matches: matchesWithUsers, availableSlots });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid user ID" });
+      }
+      console.error("Get matches error:", error);
+      res.status(500).json({ error: "Failed to get matches" });
+    }
+  });
+
+  app.post("/api/matches/action", async (req, res) => {
+    try {
+      const validatedData = matchActionRequestSchema.parse(req.body);
+      const { userId, targetUserId, action } = validatedData;
+
+      const existingAction = await storage.getMatchAction(userId, targetUserId);
+      if (existingAction) {
+        return res.status(400).json({ error: "Action already taken" });
+      }
+
+      const matchAction = await storage.createMatchAction({
+        userId,
+        targetUserId,
+        action,
+      });
+
+      res.json(matchAction);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid action data", details: error.errors });
+      }
+      console.error("Match action error:", error);
+      res.status(500).json({ error: "Failed to save action" });
+    }
+  });
 
   const httpServer = createServer(app);
 
