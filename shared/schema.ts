@@ -33,6 +33,7 @@ export const users = pgTable("users", {
   drinking: text("drinking"),
   smoking: text("smoking"),
   
+  bonus: integer("bonus").default(100),
   profileCompleted: boolean("profile_completed").default(false),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -132,6 +133,37 @@ export const blockedContacts = pgTable("blocked_contacts", {
   uniqueUserPhone: unique().on(table.userId, table.phone),
 }));
 
+export const shopProducts = pgTable("shop_products", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  bonusAmount: integer("bonus_amount").notNull(),
+  price: integer("price").notNull(),
+  displayOrder: integer("display_order").notNull(),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const purchases = pgTable("purchases", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  productId: varchar("product_id").notNull().references(() => shopProducts.id),
+  bonusAmount: integer("bonus_amount").notNull(),
+  price: integer("price").notNull(),
+  paymentMethod: varchar("payment_method", { length: 50 }),
+  status: varchar("status", { length: 20 }).notNull().default('completed'),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const bonusTransactions = pgTable("bonus_transactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  amount: integer("amount").notNull(),
+  type: varchar("type", { length: 20 }).notNull(),
+  description: text("description").notNull(),
+  relatedId: varchar("related_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
@@ -189,6 +221,21 @@ export const insertBlockedContactSchema = createInsertSchema(blockedContacts).om
   createdAt: true,
 });
 
+export const insertShopProductSchema = createInsertSchema(shopProducts).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertPurchaseSchema = createInsertSchema(purchases).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertBonusTransactionSchema = createInsertSchema(bonusTransactions).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertDailyMatch = z.infer<typeof insertDailyMatchSchema>;
@@ -211,3 +258,9 @@ export type InsertNotification = z.infer<typeof insertNotificationSchema>;
 export type Notification = typeof notifications.$inferSelect;
 export type InsertBlockedContact = z.infer<typeof insertBlockedContactSchema>;
 export type BlockedContact = typeof blockedContacts.$inferSelect;
+export type InsertShopProduct = z.infer<typeof insertShopProductSchema>;
+export type ShopProduct = typeof shopProducts.$inferSelect;
+export type InsertPurchase = z.infer<typeof insertPurchaseSchema>;
+export type Purchase = typeof purchases.$inferSelect;
+export type InsertBonusTransaction = z.infer<typeof insertBonusTransactionSchema>;
+export type BonusTransaction = typeof bonusTransactions.$inferSelect;

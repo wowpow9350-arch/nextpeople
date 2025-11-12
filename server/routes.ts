@@ -388,6 +388,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "이미 처리한 매칭입니다" });
       }
 
+      if (action === "like") {
+        const consumed = await storage.consumeBonus(userId, 4, "like", "좋아요 보내기", targetUserId);
+        if (!consumed) {
+          return res.status(400).json({ error: "보너스가 부족합니다" });
+        }
+      }
+
       const matchAction = await storage.createMatchAction({
         userId,
         targetUserId,
@@ -557,6 +564,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/shop/products", async (req, res) => {
+    try {
+      const products = await storage.getShopProducts();
+      res.json(products);
+    } catch (error) {
+      console.error("Get shop products error:", error);
+      res.status(500).json({ error: "상품 목록 조회에 실패했습니다" });
+    }
+  });
+
+  app.post("/api/shop/purchase-demo", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const { productId } = req.body;
+
+      const products = await storage.getShopProducts();
+      const product = products.find(p => p.id === productId);
+
+      if (!product) {
+        return res.status(404).json({ error: "상품을 찾을 수 없습니다" });
+      }
+
+      const purchase = await storage.createPurchase({
+        userId,
+        productId: product.id,
+        bonusAmount: product.bonusAmount,
+        price: product.price,
+        paymentMethod: 'demo',
+        status: 'completed',
+      });
+
+      await storage.updateUserBonus(userId, product.bonusAmount);
+      await storage.createBonusTransaction({
+        userId,
+        amount: product.bonusAmount,
+        type: 'purchase',
+        description: `${product.name} 구매`,
+        relatedId: purchase.id,
+      });
+
+      const newBonus = await storage.getUserBonus(userId);
+      res.json({ success: true, newBonus });
+    } catch (error) {
+      console.error("Purchase demo error:", error);
+      res.status(500).json({ error: "구매에 실패했습니다" });
+    }
+  });
+
+  app.get("/api/user/bonus", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const bonus = await storage.getUserBonus(userId);
+      res.json({ bonus });
+    } catch (error) {
+      console.error("Get user bonus error:", error);
+      res.status(500).json({ error: "보너스 조회에 실패했습니다" });
+    }
+  });
+
   app.get("/api/conversations", isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as any).id;
@@ -603,6 +669,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = (req.user as any).id;
       const { conversationId, content } = req.body;
       
+      const consumed = await storage.consumeBonus(userId, 12, "message", "메시지 보내기", conversationId);
+      if (!consumed) {
+        return res.status(400).json({ error: "보너스가 부족합니다" });
+      }
+
       const validatedData = messageCreateSchema.parse({
         conversationId,
         senderId: userId,
@@ -781,9 +852,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/interests", async (req, res) => {
+  app.post("/api/interests", isAuthenticated, async (req, res) => {
     try {
-      const validatedData = insertInterestSchema.parse(req.body);
+      const userId = (req.user as any).id;
+      const validatedData = insertInterestSchema.parse({ ...req.body, fromUserId: userId });
+      
+      const existing = await storage.getInterest(validatedData.fromUserId, validatedData.toUserId);
+      if (existing) {
+        return res.status(400).json({ error: "이미 호감을 보냈습니다" });
+      }
+
+      const consumed = await storage.consumeBonus(userId, 4, "interest", "호감 보내기", validatedData.toUserId);
+      if (!consumed) {
+        return res.status(400).json({ error: "보너스가 부족합니다" });
+      }
+
       const interest = await storage.createInterest(validatedData);
       res.json(interest);
     } catch (error) {

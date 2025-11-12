@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { users, dailyMatches, matchActions, conversations, messages, posts, postComments, postReactions, interests, notifications, blockedContacts, type User, type InsertUser, type DailyMatch, type InsertDailyMatch, type MatchAction, type InsertMatchAction, type Conversation, type InsertConversation, type Message, type InsertMessage, type Post, type InsertPost, type PostComment, type InsertPostComment, type PostReaction, type InsertPostReaction, type Interest, type InsertInterest, type Notification, type InsertNotification, type BlockedContact, type InsertBlockedContact } from "@shared/schema";
+import { users, dailyMatches, matchActions, conversations, messages, posts, postComments, postReactions, interests, notifications, blockedContacts, shopProducts, purchases, bonusTransactions, type User, type InsertUser, type DailyMatch, type InsertDailyMatch, type MatchAction, type InsertMatchAction, type Conversation, type InsertConversation, type Message, type InsertMessage, type Post, type InsertPost, type PostComment, type InsertPostComment, type PostReaction, type InsertPostReaction, type Interest, type InsertInterest, type Notification, type InsertNotification, type BlockedContact, type InsertBlockedContact, type ShopProduct, type InsertShopProduct, type Purchase, type InsertPurchase, type BonusTransaction, type InsertBonusTransaction } from "@shared/schema";
 import { eq, and, or, desc, like, sql } from "drizzle-orm";
 
 export interface IStorage {
@@ -53,6 +53,13 @@ export interface IStorage {
   createBlockedContact(blockedContact: InsertBlockedContact): Promise<BlockedContact>;
   getBlockedContacts(userId: string): Promise<BlockedContact[]>;
   deleteBlockedContact(id: string, userId: string): Promise<void>;
+  
+  getShopProducts(): Promise<ShopProduct[]>;
+  createPurchase(purchase: InsertPurchase): Promise<Purchase>;
+  getUserBonus(userId: string): Promise<number>;
+  updateUserBonus(userId: string, amount: number): Promise<void>;
+  createBonusTransaction(transaction: InsertBonusTransaction): Promise<BonusTransaction>;
+  consumeBonus(userId: string, amount: number, type: string, description: string, relatedId?: string): Promise<boolean>;
 }
 
 export class DbStorage implements IStorage {
@@ -518,6 +525,55 @@ export class DbStorage implements IStorage {
     await db
       .delete(blockedContacts)
       .where(and(eq(blockedContacts.id, id), eq(blockedContacts.userId, userId)));
+  }
+
+  async getShopProducts(): Promise<ShopProduct[]> {
+    return await db
+      .select()
+      .from(shopProducts)
+      .where(eq(shopProducts.isActive, true))
+      .orderBy(shopProducts.displayOrder);
+  }
+
+  async createPurchase(purchase: InsertPurchase): Promise<Purchase> {
+    const result = await db.insert(purchases).values(purchase).returning();
+    return result[0];
+  }
+
+  async getUserBonus(userId: string): Promise<number> {
+    const user = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+    return user[0]?.bonus || 0;
+  }
+
+  async updateUserBonus(userId: string, amount: number): Promise<void> {
+    await db
+      .update(users)
+      .set({ bonus: sql`${users.bonus} + ${amount}` })
+      .where(eq(users.id, userId));
+  }
+
+  async createBonusTransaction(transaction: InsertBonusTransaction): Promise<BonusTransaction> {
+    const result = await db.insert(bonusTransactions).values(transaction).returning();
+    return result[0];
+  }
+
+  async consumeBonus(userId: string, amount: number, type: string, description: string, relatedId?: string): Promise<boolean> {
+    const currentBonus = await this.getUserBonus(userId);
+    
+    if (currentBonus < amount) {
+      return false;
+    }
+
+    await this.updateUserBonus(userId, -amount);
+    await this.createBonusTransaction({
+      userId,
+      amount: -amount,
+      type,
+      description,
+      relatedId: relatedId || null,
+    });
+
+    return true;
   }
 }
 
