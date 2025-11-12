@@ -12,7 +12,6 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { type User, insertUserSchema } from "@shared/schema";
 import { z } from "zod";
-import { Bell, FileText, HelpCircle, Info } from "lucide-react";
 import { useEffect } from "react";
 
 const profileUpdateSchema = insertUserSchema.partial().omit({
@@ -443,49 +442,6 @@ export default function Profile() {
                 </div>
               </form>
             </Form>
-          </CardContent>
-        </Card>
-
-        <Card data-testid="card-help-section">
-          <CardHeader>
-            <CardTitle>공지 / 문의</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <Button
-              variant="ghost"
-              className="w-full justify-start"
-              data-testid="button-notice"
-            >
-              <Bell className="w-4 h-4 mr-3" />
-              공지사항
-            </Button>
-
-            <Button
-              variant="ghost"
-              className="w-full justify-start"
-              data-testid="button-matching-guide"
-            >
-              <Info className="w-4 h-4 mr-3" />
-              매칭 이용 안내
-            </Button>
-
-            <Button
-              variant="ghost"
-              className="w-full justify-start"
-              data-testid="button-lounge-guide"
-            >
-              <FileText className="w-4 h-4 mr-3" />
-              라운지 이용 안내
-            </Button>
-
-            <Button
-              variant="ghost"
-              className="w-full justify-start"
-              data-testid="button-inquiry"
-            >
-              <HelpCircle className="w-4 h-4 mr-3" />
-              문의하기
-            </Button>
           </CardContent>
         </Card>
       </div>
