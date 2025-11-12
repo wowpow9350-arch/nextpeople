@@ -73,6 +73,7 @@ const profileUpdateSchema = z.object({
 });
 
 const profileEditSchema = z.object({
+  photos: z.array(z.string()).optional(),
   name: z.string().optional(),
   nickname: z.string().optional(),
   birthDate: z.string().optional(),
@@ -86,6 +87,7 @@ const profileEditSchema = z.object({
   interestField: z.string().optional(),
   offDayActivity: z.string().optional(),
   idealType: z.string().optional(),
+  interests: z.array(z.string()).optional(),
   mbti: z.string().optional(),
   religion: z.string().optional(),
   drinking: z.string().optional(),
