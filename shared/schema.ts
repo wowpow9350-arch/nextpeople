@@ -108,6 +108,9 @@ export const interests = pgTable("interests", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   fromUserId: varchar("from_user_id").notNull().references(() => users.id),
   toUserId: varchar("to_user_id").notNull().references(() => users.id),
+  viewedAt: timestamp("viewed_at"),
+  viewCost: integer("view_cost").default(1),
+  refundedAt: timestamp("refunded_at"),
   createdAt: timestamp("created_at").defaultNow(),
 }, (table) => ({
   uniqueFromTo: unique().on(table.fromUserId, table.toUserId),
@@ -209,6 +212,9 @@ export const insertPostReactionSchema = createInsertSchema(postReactions).omit({
 export const insertInterestSchema = createInsertSchema(interests).omit({
   id: true,
   createdAt: true,
+  viewedAt: true,
+  viewCost: true,
+  refundedAt: true,
 });
 
 export const insertNotificationSchema = createInsertSchema(notifications).omit({
@@ -264,3 +270,26 @@ export type InsertPurchase = z.infer<typeof insertPurchaseSchema>;
 export type Purchase = typeof purchases.$inferSelect;
 export type InsertBonusTransaction = z.infer<typeof insertBonusTransactionSchema>;
 export type BonusTransaction = typeof bonusTransactions.$inferSelect;
+
+export type SenderPreview = Pick<User, 
+  | 'id' 
+  | 'name' 
+  | 'nickname' 
+  | 'gender' 
+  | 'birthDate' 
+  | 'photos' 
+  | 'bio' 
+  | 'height' 
+  | 'job' 
+  | 'education' 
+  | 'dateStyle' 
+  | 'hobby' 
+  | 'interestField' 
+  | 'offDayActivity' 
+  | 'idealType' 
+  | 'interests' 
+  | 'mbti' 
+  | 'religion' 
+  | 'drinking' 
+  | 'smoking'
+>;

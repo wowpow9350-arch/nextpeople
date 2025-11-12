@@ -19,6 +19,7 @@ import PostCreate from "@/pages/PostCreate";
 import Search from "@/pages/Search";
 import Shop from "@/pages/Shop";
 import Profile from "@/pages/Profile";
+import ReceivedInterests from "@/pages/ReceivedInterests";
 import Notifications from "@/pages/Notifications";
 import Settings from "@/pages/Settings";
 import NotificationSettings from "@/pages/settings/NotificationSettings";
@@ -50,6 +51,7 @@ function Router() {
     location.startsWith("/search") ||
     location.startsWith("/shop") ||
     location.startsWith("/profile") ||
+    location.startsWith("/interests") ||
     location.startsWith("/notifications") ||
     location.startsWith("/settings") ||
     location.startsWith("/notice") ||
@@ -77,6 +79,7 @@ function Router() {
           <Route path="/search" component={Search} />
           <Route path="/shop" component={Shop} />
           <Route path="/profile" component={Profile} />
+          <Route path="/interests/received" component={ReceivedInterests} />
           <Route path="/notifications" component={Notifications} />
           <Route path="/settings" component={Settings} />
           <Route path="/settings/notifications" component={NotificationSettings} />

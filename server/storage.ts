@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { users, dailyMatches, matchActions, conversations, messages, posts, postComments, postReactions, interests, notifications, blockedContacts, shopProducts, purchases, bonusTransactions, type User, type InsertUser, type DailyMatch, type InsertDailyMatch, type MatchAction, type InsertMatchAction, type Conversation, type InsertConversation, type Message, type InsertMessage, type Post, type InsertPost, type PostComment, type InsertPostComment, type PostReaction, type InsertPostReaction, type Interest, type InsertInterest, type Notification, type InsertNotification, type BlockedContact, type InsertBlockedContact, type ShopProduct, type InsertShopProduct, type Purchase, type InsertPurchase, type BonusTransaction, type InsertBonusTransaction } from "@shared/schema";
+import { users, dailyMatches, matchActions, conversations, messages, posts, postComments, postReactions, interests, notifications, blockedContacts, shopProducts, purchases, bonusTransactions, type User, type InsertUser, type DailyMatch, type InsertDailyMatch, type MatchAction, type InsertMatchAction, type Conversation, type InsertConversation, type Message, type InsertMessage, type Post, type InsertPost, type PostComment, type InsertPostComment, type PostReaction, type InsertPostReaction, type Interest, type InsertInterest, type Notification, type InsertNotification, type BlockedContact, type InsertBlockedContact, type ShopProduct, type InsertShopProduct, type Purchase, type InsertPurchase, type BonusTransaction, type InsertBonusTransaction, type SenderPreview } from "@shared/schema";
 import { eq, and, or, desc, like, sql } from "drizzle-orm";
 
 export interface IStorage {
@@ -41,6 +41,9 @@ export interface IStorage {
   createInterest(interest: InsertInterest): Promise<Interest>;
   getInterest(fromUserId: string, toUserId: string): Promise<Interest | undefined>;
   hasInterest(fromUserId: string, toUserId: string): Promise<boolean>;
+  getReceivedInterests(userId: string): Promise<(Interest & { sender: Partial<SenderPreview> })[]>;
+  viewInterestCard(interestId: string, userId: string): Promise<Interest | undefined>;
+  refundUnviewedInterests(): Promise<void>;
   
   createNotification(notification: InsertNotification): Promise<Notification>;
   getNotifications(userId: string, type?: string): Promise<Notification[]>;
@@ -457,6 +460,171 @@ export class DbStorage implements IStorage {
   async hasInterest(fromUserId: string, toUserId: string): Promise<boolean> {
     const interest = await this.getInterest(fromUserId, toUserId);
     return !!interest;
+  }
+
+  async getReceivedInterests(userId: string): Promise<(Interest & { sender: Partial<SenderPreview> })[]> {
+    const result = await db
+      .select({
+        interest: interests,
+        sender: users,
+      })
+      .from(interests)
+      .innerJoin(users, eq(interests.fromUserId, users.id))
+      .where(eq(interests.toUserId, userId))
+      .orderBy(desc(interests.createdAt));
+    
+    return result.map(r => {
+      const interest = r.interest;
+      const sender = r.sender;
+      
+      if (!interest.viewedAt) {
+        return {
+          id: interest.id,
+          fromUserId: `redacted-${interest.id}`,
+          toUserId: interest.toUserId,
+          viewedAt: interest.viewedAt,
+          viewCost: interest.viewCost,
+          refundedAt: interest.refundedAt,
+          createdAt: interest.createdAt,
+          sender: {
+            id: `redacted-${interest.id}`,
+            name: '???',
+            nickname: '???',
+            gender: 'unknown',
+            birthDate: '',
+            photos: [],
+            bio: null,
+            height: null,
+            job: null,
+            education: null,
+          } as Partial<SenderPreview>,
+        };
+      }
+      
+      const senderPreview: SenderPreview = {
+        id: sender.id,
+        name: sender.name,
+        nickname: sender.nickname,
+        gender: sender.gender,
+        birthDate: sender.birthDate,
+        photos: sender.photos,
+        bio: sender.bio,
+        height: sender.height,
+        job: sender.job,
+        education: sender.education,
+        dateStyle: sender.dateStyle,
+        hobby: sender.hobby,
+        interestField: sender.interestField,
+        offDayActivity: sender.offDayActivity,
+        idealType: sender.idealType,
+        interests: sender.interests,
+        mbti: sender.mbti,
+        religion: sender.religion,
+        drinking: sender.drinking,
+        smoking: sender.smoking,
+      };
+      
+      return { ...interest, sender: senderPreview };
+    });
+  }
+
+  async viewInterestCard(interestId: string, userId: string): Promise<Interest | undefined> {
+    return await db.transaction(async (tx) => {
+      const interest = await tx
+        .select()
+        .from(interests)
+        .where(and(eq(interests.id, interestId), eq(interests.toUserId, userId)))
+        .limit(1)
+        .for('update');
+      
+      if (!interest[0]) {
+        return undefined;
+      }
+      
+      if (interest[0].viewedAt) {
+        return interest[0];
+      }
+      
+      if (interest[0].refundedAt) {
+        return undefined;
+      }
+      
+      const viewCost = interest[0].viewCost || 1;
+      
+      const user = await tx.select().from(users).where(eq(users.id, userId)).limit(1).for('update');
+      if (!user[0] || (user[0].bonus || 0) < viewCost) {
+        return undefined;
+      }
+      
+      await tx
+        .update(users)
+        .set({ bonus: sql`${users.bonus} - ${viewCost}` })
+        .where(eq(users.id, userId));
+      
+      await tx.insert(bonusTransactions).values({
+        userId,
+        amount: -viewCost,
+        type: 'interest_view',
+        description: '호감 카드 열람',
+        relatedId: interestId,
+      });
+      
+      const result = await tx
+        .update(interests)
+        .set({ viewedAt: new Date() })
+        .where(eq(interests.id, interestId))
+        .returning();
+      
+      return result[0];
+    });
+  }
+
+  async refundUnviewedInterests(): Promise<void> {
+    const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    
+    await db.transaction(async (tx) => {
+      const unviewedInterests = await tx
+        .select()
+        .from(interests)
+        .where(
+          and(
+            sql`${interests.viewedAt} IS NULL`,
+            sql`${interests.refundedAt} IS NULL`,
+            sql`${interests.createdAt} < ${twentyFourHoursAgo}`
+          )
+        )
+        .for('update');
+      
+      if (unviewedInterests.length === 0) {
+        return;
+      }
+      
+      for (const interest of unviewedInterests) {
+        if (interest.viewedAt || interest.refundedAt) {
+          continue;
+        }
+        
+        const viewCost = interest.viewCost || 1;
+        
+        await tx
+          .update(users)
+          .set({ bonus: sql`${users.bonus} + ${viewCost}` })
+          .where(eq(users.id, interest.fromUserId));
+        
+        await tx.insert(bonusTransactions).values({
+          userId: interest.fromUserId,
+          amount: viewCost,
+          type: 'refund',
+          description: '미열람 호감 카드 환불',
+          relatedId: interest.id,
+        });
+        
+        await tx
+          .update(interests)
+          .set({ refundedAt: new Date() })
+          .where(eq(interests.id, interest.id));
+      }
+    });
   }
 
   async createNotification(notification: InsertNotification): Promise<Notification> {

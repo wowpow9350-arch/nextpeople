@@ -891,6 +891,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/interests/received", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const receivedInterests = await storage.getReceivedInterests(userId);
+      res.json(receivedInterests);
+    } catch (error) {
+      console.error("Get received interests error:", error);
+      res.status(500).json({ error: "Failed to get received interests" });
+    }
+  });
+
+  app.post("/api/interests/:interestId/view", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const interestId = z.string().parse(req.params.interestId);
+      
+      const interest = await storage.viewInterestCard(interestId, userId);
+      if (!interest) {
+        return res.status(400).json({ error: "호감 카드를 열람할 수 없습니다. bonus가 부족하거나 카드를 찾을 수 없습니다." });
+      }
+      
+      res.json(interest);
+    } catch (error) {
+      console.error("View interest card error:", error);
+      res.status(500).json({ error: "Failed to view interest card" });
+    }
+  });
+
+  setInterval(async () => {
+    try {
+      await storage.refundUnviewedInterests();
+    } catch (error) {
+      console.error("Refund unviewed interests error:", error);
+    }
+  }, 60 * 60 * 1000);
+
   const httpServer = createServer(app);
 
   return httpServer;
