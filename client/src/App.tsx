@@ -18,6 +18,10 @@ import PostCreate from "@/pages/PostCreate";
 import Search from "@/pages/Search";
 import Shop from "@/pages/Shop";
 import Profile from "@/pages/Profile";
+import Notice from "@/pages/Notice";
+import MatchingGuide from "@/pages/MatchingGuide";
+import LoungeGuide from "@/pages/LoungeGuide";
+import Inquiry from "@/pages/Inquiry";
 import NotFound from "@/pages/not-found";
 import TopNav from "@/components/TopNav";
 import BottomNav from "@/components/BottomNav";
@@ -38,7 +42,11 @@ function Router() {
     location.startsWith("/posts/") ||
     location.startsWith("/search") ||
     location.startsWith("/shop") ||
-    location.startsWith("/profile");
+    location.startsWith("/profile") ||
+    location.startsWith("/notice") ||
+    location.startsWith("/matching-guide") ||
+    location.startsWith("/lounge-guide") ||
+    location.startsWith("/inquiry");
 
   return (
     <>
@@ -60,6 +68,10 @@ function Router() {
           <Route path="/search" component={Search} />
           <Route path="/shop" component={Shop} />
           <Route path="/profile" component={Profile} />
+          <Route path="/notice" component={Notice} />
+          <Route path="/matching-guide" component={MatchingGuide} />
+          <Route path="/lounge-guide" component={LoungeGuide} />
+          <Route path="/inquiry" component={Inquiry} />
           <Route component={NotFound} />
         </Switch>
       </div>
