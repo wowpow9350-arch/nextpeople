@@ -1,7 +1,5 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { useMutation } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,11 +10,14 @@ import ProgressIndicator from "@/components/ProgressIndicator";
 import GenderSelector from "@/components/GenderSelector";
 import PhoneVerification from "@/components/PhoneVerification";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/lib/auth";
 
 export default function Register() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { register } = useAuth();
   const [step, setStep] = useState(1);
+  const [isLoading, setIsLoading] = useState(false);
   
   const [name, setName] = useState("");
   const [nickname, setNickname] = useState("");
@@ -39,37 +40,34 @@ export default function Register() {
   const months = Array.from({ length: 12 }, (_, i) => (i + 1).toString().padStart(2, "0"));
   const days = Array.from({ length: 31 }, (_, i) => (i + 1).toString().padStart(2, "0"));
 
-  const registerMutation = useMutation({
-    mutationFn: async () => {
-      const birthDate = `${birthYear}-${birthMonth}-${birthDay}`;
-      return apiRequest("POST", "/api/auth/register", {
-        name,
-        nickname,
-        gender,
-        birthDate,
-        username,
-        password,
-        phone,
-      });
-    },
-    onSuccess: (data: any) => {
-      console.log("Registration successful:", data);
-      localStorage.setItem("tempUserId", data.userId);
-      setStep(5);
-    },
-    onError: (error: any) => {
-      console.error("Registration error:", error);
-      toast({
-        title: "회원가입 실패",
-        description: error.message || "다시 시도해주세요",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const handleNext = () => {
+  const handleNext = async () => {
     if (step === 4 && isVerified) {
-      registerMutation.mutate();
+      setIsLoading(true);
+      try {
+        const birthDate = `${birthYear}-${birthMonth}-${birthDay}`;
+        await register({
+          name,
+          nickname,
+          gender,
+          birthDate,
+          username,
+          password,
+          phone,
+        });
+        setStep(5);
+        toast({
+          title: "회원가입 성공",
+          description: "프로필을 완성해주세요!",
+        });
+      } catch (error: any) {
+        toast({
+          title: "회원가입 실패",
+          description: error.message || "다시 시도해주세요",
+          variant: "destructive",
+        });
+      } finally {
+        setIsLoading(false);
+      }
     } else {
       setStep(step + 1);
     }
@@ -307,11 +305,11 @@ export default function Register() {
 
               <Button
                 onClick={handleNext}
-                disabled={!isVerified || registerMutation.isPending}
+                disabled={!isVerified || isLoading}
                 className="w-full h-12"
                 data-testid="button-next"
               >
-                {registerMutation.isPending ? "가입 중..." : "다음"}
+                {isLoading ? "가입 중..." : "다음"}
               </Button>
             </div>
           )}

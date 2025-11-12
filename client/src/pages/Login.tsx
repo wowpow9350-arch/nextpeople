@@ -6,16 +6,36 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Heart } from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Login() {
   const [, setLocation] = useLocation();
-  const [username, setUsername] = useState("");
+  const { login } = useAuth();
+  const { toast } = useToast();
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Login attempt:", { username, password, rememberMe });
+    setIsLoading(true);
+    try {
+      await login(phone, password);
+      toast({
+        title: "로그인 성공",
+        description: "환영합니다!",
+      });
+    } catch (error: any) {
+      toast({
+        title: "로그인 실패",
+        description: error.message || "전화번호 또는 비밀번호를 확인해주세요",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleSkipToMain = () => {
@@ -43,15 +63,15 @@ export default function Login() {
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="username">아이디</Label>
+                <Label htmlFor="phone">전화번호</Label>
                 <Input
-                  id="username"
-                  type="text"
-                  placeholder="아이디를 입력하세요"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  id="phone"
+                  type="tel"
+                  placeholder="010-0000-0000"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
                   className="h-12"
-                  data-testid="input-username"
+                  data-testid="input-phone"
                 />
               </div>
 
@@ -84,8 +104,13 @@ export default function Login() {
               </div>
             </div>
 
-            <Button type="submit" className="w-full h-12" data-testid="button-login">
-              로그인
+            <Button 
+              type="submit" 
+              className="w-full h-12" 
+              data-testid="button-login"
+              disabled={isLoading || !phone || !password}
+            >
+              {isLoading ? "로그인 중..." : "로그인"}
             </Button>
 
             <div className="grid grid-cols-2 gap-3 text-sm">
