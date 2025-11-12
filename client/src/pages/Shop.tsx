@@ -26,7 +26,7 @@ export default function Shop() {
       queryClient.invalidateQueries({ queryKey: ["/api/user/bonus"] });
       toast({
         title: "구매 완료!",
-        description: `보너스가 충전되었습니다. 현재 보너스: ${data.newBonus}`,
+        description: `bonus가 충전되었습니다. 현재 bonus: ${data.newBonus}`,
       });
     },
     onError: (error: any) => {
@@ -57,11 +57,11 @@ export default function Shop() {
       <div className="max-w-4xl mx-auto px-4 py-8">
         <div className="mb-8">
           <div className="flex items-center justify-between mb-4">
-            <h1 className="text-3xl font-bold">보너스 상점</h1>
+            <h1 className="text-3xl font-bold">bonus 상점</h1>
             <div className="flex items-center gap-2">
               <Coins className="w-6 h-6 text-primary" />
               <div className="text-right">
-                <div className="text-sm text-muted-foreground">내 보너스</div>
+                <div className="text-sm text-muted-foreground">내 bonus</div>
                 <div className="text-2xl font-bold text-primary" data-testid="text-user-bonus">
                   {bonusData?.bonus || 0}
                 </div>
@@ -69,15 +69,15 @@ export default function Shop() {
             </div>
           </div>
           <p className="text-muted-foreground">
-            보너스를 충전하여 좋아요, 호감 표시, 메시지 전송 등의 기능을 사용하세요
+            bonus를 충전하여 좋아요, 호감 표시, 메시지 전송 등의 기능을 사용하세요
           </p>
         </div>
 
         <div className="mb-8 p-4 bg-accent/50 rounded-lg">
-          <h3 className="font-semibold mb-2">보너스 사용 안내</h3>
+          <h3 className="font-semibold mb-2">bonus 사용 안내</h3>
           <ul className="space-y-1 text-sm text-muted-foreground">
-            <li>• 좋아요 / 호감 보내기: 4 보너스</li>
-            <li>• 메시지 보내기: 12 보너스</li>
+            <li>• 좋아요 / 호감 보내기: 4 bonus</li>
+            <li>• 메시지 보내기: 12 bonus</li>
           </ul>
         </div>
 
@@ -89,7 +89,7 @@ export default function Shop() {
                   <div>
                     <CardTitle className="text-2xl flex items-center gap-2">
                       <Coins className="w-6 h-6 text-primary" />
-                      {product.bonusAmount} 보너스
+                      {product.bonusAmount} bonus
                     </CardTitle>
                     <CardDescription className="text-lg mt-2">
                       {formatPrice(product.price)}
@@ -125,9 +125,9 @@ export default function Shop() {
         <div className="mt-8 p-4 bg-muted rounded-lg text-sm text-muted-foreground">
           <p className="font-semibold mb-2">안내사항</p>
           <ul className="space-y-1">
-            <li>• 현재는 데모 버전으로 실제 결제 없이 보너스가 즉시 충전됩니다</li>
+            <li>• 현재는 데모 버전으로 실제 결제 없이 bonus가 즉시 충전됩니다</li>
             <li>• 실제 서비스에서는 결제 시스템이 연동됩니다</li>
-            <li>• 보너스는 환불되지 않으니 신중하게 사용하세요</li>
+            <li>• bonus는 환불되지 않으니 신중하게 사용하세요</li>
           </ul>
         </div>
       </div>

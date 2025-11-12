@@ -210,7 +210,7 @@ export default function PostList() {
             <AlertDialogTitle>호감 보내기</AlertDialogTitle>
             <AlertDialogDescription>
               호감을 보내시겠습니까?<br />
-              <span className="font-semibold text-primary">4 보너스</span>가 사용됩니다.
+              <span className="font-semibold text-primary">4 bonus</span>가 사용됩니다.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

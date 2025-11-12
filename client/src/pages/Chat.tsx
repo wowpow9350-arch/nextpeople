@@ -241,7 +241,7 @@ export default function Chat() {
             <AlertDialogTitle>메시지 보내기</AlertDialogTitle>
             <AlertDialogDescription>
               메시지를 보내시겠습니까?<br />
-              <span className="font-semibold text-primary">12 보너스</span>가 사용됩니다.
+              <span className="font-semibold text-primary">12 bonus</span>가 사용됩니다.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
