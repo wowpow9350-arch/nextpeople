@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { users, dailyMatches, matchActions, conversations, messages, posts, postComments, postReactions, interests, type User, type InsertUser, type DailyMatch, type InsertDailyMatch, type MatchAction, type InsertMatchAction, type Conversation, type InsertConversation, type Message, type InsertMessage, type Post, type InsertPost, type PostComment, type InsertPostComment, type PostReaction, type InsertPostReaction, type Interest, type InsertInterest } from "@shared/schema";
+import { users, dailyMatches, matchActions, conversations, messages, posts, postComments, postReactions, interests, notifications, type User, type InsertUser, type DailyMatch, type InsertDailyMatch, type MatchAction, type InsertMatchAction, type Conversation, type InsertConversation, type Message, type InsertMessage, type Post, type InsertPost, type PostComment, type InsertPostComment, type PostReaction, type InsertPostReaction, type Interest, type InsertInterest, type Notification, type InsertNotification } from "@shared/schema";
 import { eq, and, or, desc, like, sql } from "drizzle-orm";
 
 export interface IStorage {
@@ -41,6 +41,12 @@ export interface IStorage {
   createInterest(interest: InsertInterest): Promise<Interest>;
   getInterest(fromUserId: string, toUserId: string): Promise<Interest | undefined>;
   hasInterest(fromUserId: string, toUserId: string): Promise<boolean>;
+  
+  createNotification(notification: InsertNotification): Promise<Notification>;
+  getNotifications(userId: string, type?: string): Promise<Notification[]>;
+  getUnreadNotificationCount(userId: string): Promise<number>;
+  markNotificationAsRead(id: string): Promise<void>;
+  markAllNotificationsAsRead(userId: string): Promise<void>;
 }
 
 export class DbStorage implements IStorage {
@@ -438,6 +444,48 @@ export class DbStorage implements IStorage {
   async hasInterest(fromUserId: string, toUserId: string): Promise<boolean> {
     const interest = await this.getInterest(fromUserId, toUserId);
     return !!interest;
+  }
+
+  async createNotification(notification: InsertNotification): Promise<Notification> {
+    const result = await db.insert(notifications).values(notification).returning();
+    return result[0];
+  }
+
+  async getNotifications(userId: string, type?: string): Promise<Notification[]> {
+    if (type) {
+      return await db
+        .select()
+        .from(notifications)
+        .where(and(eq(notifications.userId, userId), eq(notifications.type, type)))
+        .orderBy(desc(notifications.createdAt));
+    }
+    return await db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.userId, userId))
+      .orderBy(desc(notifications.createdAt));
+  }
+
+  async getUnreadNotificationCount(userId: string): Promise<number> {
+    const result = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(notifications)
+      .where(and(eq(notifications.userId, userId), eq(notifications.isRead, false)));
+    return Number(result[0]?.count || 0);
+  }
+
+  async markNotificationAsRead(id: string): Promise<void> {
+    await db
+      .update(notifications)
+      .set({ isRead: true })
+      .where(eq(notifications.id, id));
+  }
+
+  async markAllNotificationsAsRead(userId: string): Promise<void> {
+    await db
+      .update(notifications)
+      .set({ isRead: true })
+      .where(eq(notifications.userId, userId));
   }
 }
 
