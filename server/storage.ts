@@ -71,12 +71,33 @@ export class DbStorage implements IStorage {
 
   async getPotentialMatches(userId: string, gender: string, limit: number): Promise<User[]> {
     const oppositeGender = gender === "male" ? "female" : "male";
+    
+    const today = new Date().toISOString().split('T')[0];
+    const existingMatches = await db
+      .select({ matchedUserId: dailyMatches.matchedUserId })
+      .from(dailyMatches)
+      .where(and(eq(dailyMatches.userId, userId), eq(dailyMatches.matchDate, today)));
+    
+    const alreadyMatchedIds = existingMatches.map(m => m.matchedUserId);
+    
+    const passedUsers = await db
+      .select({ targetUserId: matchActions.targetUserId })
+      .from(matchActions)
+      .where(and(eq(matchActions.userId, userId), eq(matchActions.action, "pass")));
+    
+    const passedUserIds = passedUsers.map(p => p.targetUserId);
+    const excludedIds = [...alreadyMatchedIds, ...passedUserIds, userId];
+    
     const result = await db
       .select()
       .from(users)
-      .where(and(eq(users.gender, oppositeGender), eq(users.profileCompleted, true)))
-      .limit(limit);
-    return result.filter(u => u.id !== userId);
+      .where(and(
+        eq(users.gender, oppositeGender),
+        eq(users.profileCompleted, true)
+      ))
+      .limit(limit * 3);
+    
+    return result.filter(u => !excludedIds.includes(u.id)).slice(0, limit);
   }
 
   async getDailyMatches(userId: string, matchDate: string): Promise<DailyMatch[]> {

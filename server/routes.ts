@@ -313,15 +313,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.json({ matches: [], availableSlots: [] });
       }
 
-      // 데모 모드: 모든 슬롯 공개
-      const availableSlots = [11, 14, 17, 20];
+      const timeSlots = [11, 14, 17, 20];
+      const availableSlots = timeSlots.filter(slot => currentHour >= slot);
 
       const matchesWithUsers = await Promise.all(
         allMatches.map(async (match) => {
           const matchedUser = await storage.getUser(match.matchedUserId);
           const action = await storage.getMatchAction(userId, match.matchedUserId);
           
-          const isRevealed = true; // 데모 모드: 항상 공개
+          const isRevealed = currentHour >= match.timeSlot;
           
           return {
             ...match,
@@ -335,10 +335,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ matches: matchesWithUsers, availableSlots });
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ error: "Invalid user ID" });
+        return res.status(400).json({ error: "잘못된 사용자 ID입니다" });
       }
       console.error("Get matches error:", error);
-      res.status(500).json({ error: "Failed to get matches" });
+      res.status(500).json({ error: "매칭 조회에 실패했습니다" });
     }
   });
 
