@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { type User, insertUserSchema } from "@shared/schema";
 import { z } from "zod";
 import { Bell, FileText, HelpCircle, Info } from "lucide-react";
+import { useEffect } from "react";
 
 const profileUpdateSchema = insertUserSchema.partial().omit({
   username: true,
@@ -38,26 +39,51 @@ export default function Profile() {
   const form = useForm<ProfileUpdateData>({
     resolver: zodResolver(profileUpdateSchema),
     defaultValues: {
-      name: user?.name || "",
-      nickname: user?.nickname || "",
-      gender: user?.gender || "",
-      birthDate: user?.birthDate || "",
-      phone: user?.phone || "",
-      bio: user?.bio || "",
-      height: user?.height || undefined,
-      job: user?.job || "",
-      education: user?.education || "",
-      dateStyle: user?.dateStyle || "",
-      hobby: user?.hobby || "",
-      interestField: user?.interestField || "",
-      offDayActivity: user?.offDayActivity || "",
-      idealType: user?.idealType || "",
-      mbti: user?.mbti || "",
-      religion: user?.religion || "",
-      drinking: user?.drinking || "",
-      smoking: user?.smoking || "",
+      name: "",
+      nickname: "",
+      gender: "",
+      birthDate: "",
+      phone: "",
+      bio: "",
+      height: undefined,
+      job: "",
+      education: "",
+      dateStyle: "",
+      hobby: "",
+      interestField: "",
+      offDayActivity: "",
+      idealType: "",
+      mbti: "",
+      religion: "",
+      drinking: "",
+      smoking: "",
     },
   });
+
+  useEffect(() => {
+    if (user) {
+      form.reset({
+        name: user.name || "",
+        nickname: user.nickname || "",
+        gender: user.gender || "",
+        birthDate: user.birthDate || "",
+        phone: user.phone || "",
+        bio: user.bio || "",
+        height: user.height || undefined,
+        job: user.job || "",
+        education: user.education || "",
+        dateStyle: user.dateStyle || "",
+        hobby: user.hobby || "",
+        interestField: user.interestField || "",
+        offDayActivity: user.offDayActivity || "",
+        idealType: user.idealType || "",
+        mbti: user.mbti || "",
+        religion: user.religion || "",
+        drinking: user.drinking || "",
+        smoking: user.smoking || "",
+      });
+    }
+  }, [user, form]);
 
   const updateMutation = useMutation({
     mutationFn: async (data: ProfileUpdateData) => {
