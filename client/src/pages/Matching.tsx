@@ -49,25 +49,25 @@ export default function Matching() {
     matches: MatchData[];
     availableSlots: number[];
   }>({
-    queryKey: ["/api/matches/today", userId],
+    queryKey: ["/api/matches/today"],
     enabled: !!userId,
   });
 
   const generateMutation = useMutation({
     mutationFn: async () => {
-      return apiRequest("POST", "/api/matches/generate", { userId });
+      return apiRequest("POST", "/api/matches/generate", {});
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/matches/today", userId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/matches/today"] });
     },
   });
 
   const actionMutation = useMutation({
     mutationFn: async ({ targetUserId, action }: { targetUserId: string; action: string }) => {
-      return apiRequest("POST", "/api/matches/action", { userId, targetUserId, action });
+      return apiRequest("POST", "/api/matches/action", { targetUserId, action });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/matches/today", userId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/matches/today"] });
     },
   });
 

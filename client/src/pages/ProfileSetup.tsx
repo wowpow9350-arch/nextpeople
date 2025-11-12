@@ -47,7 +47,6 @@ export default function ProfileSetup() {
       }
       
       return apiRequest("PUT", "/api/profile", {
-        userId: user.id,
         photos,
         bio,
         height: height ? parseInt(height) : undefined,

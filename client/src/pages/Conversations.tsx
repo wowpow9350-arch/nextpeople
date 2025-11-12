@@ -28,10 +28,9 @@ export default function Conversations() {
   const userId = user?.id;
 
   const { data: conversations, isLoading } = useQuery<ConversationWithDetails[]>({
-    queryKey: ["/api/conversations", userId],
+    queryKey: ["/api/conversations"],
     queryFn: async () => {
-      if (!userId) throw new Error("Not authenticated");
-      const response = await fetch(`/api/conversations?userId=${userId}`);
+      const response = await fetch("/api/conversations");
       if (!response.ok) throw new Error("Failed to fetch conversations");
       return response.json();
     },

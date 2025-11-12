@@ -56,9 +56,9 @@ export default function Chat() {
       );
 
       if (hasUnreadMessages) {
-        apiRequest("PUT", `/api/messages/read/${conversationId}`, { userId })
+        apiRequest("PUT", `/api/messages/read/${conversationId}`, {})
           .then(() => {
-            queryClient.invalidateQueries({ queryKey: ["/api/conversations", userId] });
+            queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
           })
           .catch((error) => {
             console.error("Failed to mark messages as read:", error);
@@ -68,10 +68,9 @@ export default function Chat() {
   }, [conversationId, messages, userId]);
 
   const { data: conversations } = useQuery<ConversationDetails[]>({
-    queryKey: ["/api/conversations", userId],
+    queryKey: ["/api/conversations"],
     queryFn: async () => {
-      if (!userId) throw new Error("Not authenticated");
-      const response = await fetch(`/api/conversations?userId=${userId}`);
+      const response = await fetch("/api/conversations");
       if (!response.ok) throw new Error("Failed to fetch conversations");
       return response.json();
     },
@@ -84,15 +83,13 @@ export default function Chat() {
     mutationFn: async (content: string) => {
       return apiRequest("POST", "/api/messages", {
         conversationId,
-        senderId: userId,
         content,
-        isRead: false,
       });
     },
     onSuccess: () => {
       setMessageText("");
       queryClient.invalidateQueries({ queryKey: ["/api/conversations", conversationId, "messages"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/conversations", userId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
     },
   });
 

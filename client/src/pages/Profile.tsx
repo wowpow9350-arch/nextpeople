@@ -36,10 +36,9 @@ export default function Profile() {
   }, [authLoading, currentUser, setLocation]);
 
   const { data: user, isLoading } = useQuery<User>({
-    queryKey: ["/api/profile", currentUser?.id],
+    queryKey: ["/api/profile"],
     queryFn: async () => {
-      if (!currentUser?.id) throw new Error("Not authenticated");
-      const response = await fetch(`/api/profile/${currentUser.id}`);
+      const response = await fetch("/api/profile");
       if (!response.ok) throw new Error("Failed to fetch profile");
       return response.json();
     },
@@ -97,12 +96,11 @@ export default function Profile() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: ProfileUpdateData) => {
-      if (!currentUser?.id) throw new Error("Not authenticated");
       const { gender, ...updateData } = data;
-      return await apiRequest("PUT", `/api/profile/${currentUser.id}`, updateData);
+      return await apiRequest("PUT", "/api/profile/edit", updateData);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/profile", currentUser?.id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/profile"] });
       toast({
         title: "프로필 저장 완료",
         description: "프로필이 성공적으로 업데이트되었습니다.",

@@ -18,7 +18,6 @@ const registerSchema = z.object({
 });
 
 const profileUpdateSchema = z.object({
-  userId: z.string(),
   photos: z.array(z.string()).optional(),
   bio: z.string().optional(),
   height: z.number().optional(),
@@ -56,12 +55,7 @@ const profileEditSchema = z.object({
   smoking: z.string().optional(),
 });
 
-const matchGenerateSchema = z.object({
-  userId: z.string(),
-});
-
 const matchActionRequestSchema = z.object({
-  userId: z.string(),
   targetUserId: z.string(),
   action: z.enum(["like", "pass"]),
 });
@@ -149,72 +143,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/profile", async (req, res) => {
+  app.put("/api/profile", isAuthenticated, async (req, res) => {
     try {
+      const userId = (req.user as any).id;
       const validatedData = profileUpdateSchema.parse(req.body);
-      const { userId, ...profileData } = validatedData;
 
       const updatedUser = await storage.updateUserProfile(userId, {
-        ...profileData,
+        ...validatedData,
         profileCompleted: true,
       });
 
       if (!updatedUser) {
-        return res.status(404).json({ error: "User not found" });
+        return res.status(404).json({ error: "사용자를 찾을 수 없습니다" });
       }
 
       res.json(updatedUser);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ error: "Invalid profile data", details: error.errors });
+        return res.status(400).json({ error: "잘못된 프로필 데이터입니다", details: error.errors });
       }
       console.error("Profile update error:", error);
-      res.status(500).json({ error: "Failed to update profile" });
+      res.status(500).json({ error: "프로필 업데이트에 실패했습니다" });
     }
   });
 
-  app.get("/api/profile/:userId", async (req, res) => {
+  app.get("/api/profile", isAuthenticated, async (req, res) => {
     try {
-      const { userId } = req.params;
+      const userId = (req.user as any).id;
       const user = await storage.getUser(userId);
 
       if (!user) {
-        return res.status(404).json({ error: "User not found" });
+        return res.status(404).json({ error: "사용자를 찾을 수 없습니다" });
       }
 
       res.json(user);
     } catch (error) {
       console.error("Get profile error:", error);
-      res.status(500).json({ error: "Failed to get profile" });
+      res.status(500).json({ error: "프로필 조회에 실패했습니다" });
     }
   });
 
-  app.put("/api/profile/:userId", async (req, res) => {
+  app.put("/api/profile/edit", isAuthenticated, async (req, res) => {
     try {
-      const { userId } = req.params;
+      const userId = (req.user as any).id;
       const validatedData = profileEditSchema.parse(req.body);
 
       const updatedUser = await storage.updateUserProfile(userId, validatedData);
 
       if (!updatedUser) {
-        return res.status(404).json({ error: "User not found" });
+        return res.status(404).json({ error: "사용자를 찾을 수 없습니다" });
       }
 
       res.json(updatedUser);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ error: "Invalid profile data", details: error.errors });
+        return res.status(400).json({ error: "잘못된 프로필 데이터입니다", details: error.errors });
       }
       console.error("Update profile error:", error);
-      res.status(500).json({ error: "Failed to update profile" });
+      res.status(500).json({ error: "프로필 업데이트에 실패했습니다" });
     }
   });
 
-  app.post("/api/matches/generate", async (req, res) => {
+  app.post("/api/matches/generate", isAuthenticated, async (req, res) => {
     try {
-      const validatedData = matchGenerateSchema.parse(req.body);
-      const { userId } = validatedData;
-
+      const userId = (req.user as any).id;
       const user = await storage.getUser(userId);
       
       if (!user) {
@@ -255,9 +247,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/matches/today/:userId", async (req, res) => {
+  app.get("/api/matches/today", isAuthenticated, async (req, res) => {
     try {
-      const userId = z.string().parse(req.params.userId);
+      const userId = (req.user as any).id;
 
       const today = new Date().toISOString().split('T')[0];
       const currentHour = new Date().getHours();
@@ -297,10 +289,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/matches/action", async (req, res) => {
+  app.post("/api/matches/action", isAuthenticated, async (req, res) => {
     try {
+      const userId = (req.user as any).id;
       const validatedData = matchActionRequestSchema.parse(req.body);
-      const { userId, targetUserId, action } = validatedData;
+      const { targetUserId, action } = validatedData;
 
       const existingAction = await storage.getMatchAction(userId, targetUserId);
       if (existingAction) {
@@ -323,17 +316,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/conversations", async (req, res) => {
+  app.get("/api/conversations", isAuthenticated, async (req, res) => {
     try {
-      const userId = z.string().parse(req.query.userId);
+      const userId = (req.user as any).id;
       const conversations = await storage.getConversations(userId);
       res.json(conversations);
     } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ error: "Invalid user ID" });
-      }
       console.error("Get conversations error:", error);
-      res.status(500).json({ error: "Failed to get conversations" });
+      res.status(500).json({ error: "대화 목록을 불러오는데 실패했습니다" });
     }
   });
 
@@ -367,33 +357,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/messages", async (req, res) => {
+  app.post("/api/messages", isAuthenticated, async (req, res) => {
     try {
-      const validatedData = messageCreateSchema.parse(req.body);
+      const userId = (req.user as any).id;
+      const { conversationId, content } = req.body;
+      
+      const validatedData = messageCreateSchema.parse({
+        conversationId,
+        senderId: userId,
+        content,
+        isRead: false,
+      });
+      
       const message = await storage.createMessage(validatedData);
       res.json(message);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ error: "Invalid message data", details: error.errors });
+        return res.status(400).json({ error: "잘못된 메시지 데이터입니다", details: error.errors });
       }
       console.error("Create message error:", error);
-      res.status(500).json({ error: "Failed to create message" });
+      res.status(500).json({ error: "메시지 전송에 실패했습니다" });
     }
   });
 
-  app.put("/api/messages/read/:conversationId", async (req, res) => {
+  app.put("/api/messages/read/:conversationId", isAuthenticated, async (req, res) => {
     try {
+      const userId = (req.user as any).id;
       const conversationId = z.string().parse(req.params.conversationId);
-      const userId = z.string().parse(req.body.userId);
       
       await storage.markMessagesAsRead(conversationId, userId);
       res.json({ success: true });
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ error: "Invalid request" });
+        return res.status(400).json({ error: "잘못된 요청입니다" });
       }
       console.error("Mark messages as read error:", error);
-      res.status(500).json({ error: "Failed to mark messages as read" });
+      res.status(500).json({ error: "메시지를 읽음으로 표시하는데 실패했습니다" });
     }
   });
 
