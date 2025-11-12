@@ -212,6 +212,7 @@ export default function Profile() {
                       <FormControl>
                         <Textarea
                           {...field}
+                          value={field.value || ""}
                           placeholder="자신을 소개해주세요"
                           className="min-h-20"
                           data-testid="textarea-bio"
@@ -250,7 +251,7 @@ export default function Profile() {
                       <FormItem>
                         <FormLabel>직업</FormLabel>
                         <FormControl>
-                          <Input {...field} data-testid="input-job" />
+                          <Input {...field} value={field.value || ""} data-testid="input-job" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -265,7 +266,7 @@ export default function Profile() {
                     <FormItem>
                       <FormLabel>학력</FormLabel>
                       <FormControl>
-                        <Input {...field} data-testid="input-education" />
+                        <Input {...field} value={field.value || ""} data-testid="input-education" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -281,7 +282,7 @@ export default function Profile() {
                     <FormItem>
                       <FormLabel>데이트 스타일</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="예: 조용한 카페" data-testid="input-datestyle" />
+                        <Input {...field} value={field.value || ""} placeholder="예: 조용한 카페" data-testid="input-datestyle" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -295,7 +296,7 @@ export default function Profile() {
                     <FormItem>
                       <FormLabel>취미</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="예: 영화 보기, 운동" data-testid="input-hobby" />
+                        <Input {...field} value={field.value || ""} placeholder="예: 영화 보기, 운동" data-testid="input-hobby" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -309,7 +310,7 @@ export default function Profile() {
                     <FormItem>
                       <FormLabel>관심 분야</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="예: IT, 예술" data-testid="input-interestfield" />
+                        <Input {...field} value={field.value || ""} placeholder="예: IT, 예술" data-testid="input-interestfield" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -323,7 +324,7 @@ export default function Profile() {
                     <FormItem>
                       <FormLabel>휴일 활동</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="예: 집에서 쉬기" data-testid="input-offdayactivity" />
+                        <Input {...field} value={field.value || ""} placeholder="예: 집에서 쉬기" data-testid="input-offdayactivity" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -339,6 +340,7 @@ export default function Profile() {
                       <FormControl>
                         <Textarea
                           {...field}
+                          value={field.value || ""}
                           placeholder="이상형을 설명해주세요"
                           className="min-h-20"
                           data-testid="textarea-idealtype"
@@ -359,7 +361,7 @@ export default function Profile() {
                       <FormItem>
                         <FormLabel>MBTI</FormLabel>
                         <FormControl>
-                          <Input {...field} placeholder="예: ENFP" data-testid="input-mbti" />
+                          <Input {...field} value={field.value || ""} placeholder="예: ENFP" data-testid="input-mbti" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -373,7 +375,7 @@ export default function Profile() {
                       <FormItem>
                         <FormLabel>종교</FormLabel>
                         <FormControl>
-                          <Input {...field} data-testid="input-religion" />
+                          <Input {...field} value={field.value || ""} data-testid="input-religion" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
