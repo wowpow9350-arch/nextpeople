@@ -33,6 +33,26 @@ const profileUpdateSchema = z.object({
   smoking: z.string().optional(),
 });
 
+const profileEditSchema = z.object({
+  name: z.string().optional(),
+  nickname: z.string().optional(),
+  birthDate: z.string().optional(),
+  phone: z.string().optional(),
+  bio: z.string().optional(),
+  height: z.number().optional(),
+  job: z.string().optional(),
+  education: z.string().optional(),
+  dateStyle: z.string().optional(),
+  hobby: z.string().optional(),
+  interestField: z.string().optional(),
+  offDayActivity: z.string().optional(),
+  idealType: z.string().optional(),
+  mbti: z.string().optional(),
+  religion: z.string().optional(),
+  drinking: z.string().optional(),
+  smoking: z.string().optional(),
+});
+
 const matchGenerateSchema = z.object({
   userId: z.string(),
 });
@@ -124,9 +144,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/profile/:userId", async (req, res) => {
     try {
       const { userId } = req.params;
-      const profileData = req.body;
+      const validatedData = profileEditSchema.parse(req.body);
 
-      const updatedUser = await storage.updateUserProfile(userId, profileData);
+      const updatedUser = await storage.updateUserProfile(userId, validatedData);
 
       if (!updatedUser) {
         return res.status(404).json({ error: "User not found" });
@@ -134,6 +154,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(updatedUser);
     } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid profile data", details: error.errors });
+      }
       console.error("Update profile error:", error);
       res.status(500).json({ error: "Failed to update profile" });
     }
