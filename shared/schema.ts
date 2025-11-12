@@ -123,6 +123,15 @@ export const notifications = pgTable("notifications", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const blockedContacts = pgTable("blocked_contacts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  phone: text("phone").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  uniqueUserPhone: unique().on(table.userId, table.phone),
+}));
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
@@ -175,6 +184,11 @@ export const insertNotificationSchema = createInsertSchema(notifications).omit({
   createdAt: true,
 });
 
+export const insertBlockedContactSchema = createInsertSchema(blockedContacts).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertDailyMatch = z.infer<typeof insertDailyMatchSchema>;
@@ -195,3 +209,5 @@ export type InsertInterest = z.infer<typeof insertInterestSchema>;
 export type Interest = typeof interests.$inferSelect;
 export type InsertNotification = z.infer<typeof insertNotificationSchema>;
 export type Notification = typeof notifications.$inferSelect;
+export type InsertBlockedContact = z.infer<typeof insertBlockedContactSchema>;
+export type BlockedContact = typeof blockedContacts.$inferSelect;

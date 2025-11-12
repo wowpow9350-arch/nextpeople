@@ -490,6 +490,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.put("/api/auth/change-password", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const { currentPassword, newPassword } = req.body;
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ error: "사용자를 찾을 수 없습니다" });
+      }
+
+      const isValidPassword = await bcrypt.compare(currentPassword, user.password);
+      if (!isValidPassword) {
+        return res.status(400).json({ error: "현재 비밀번호가 일치하지 않습니다" });
+      }
+
+      const hashedPassword = await bcrypt.hash(newPassword, 10);
+      await storage.changePassword(userId, hashedPassword);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Change password error:", error);
+      res.status(500).json({ error: "비밀번호 변경에 실패했습니다" });
+    }
+  });
+
+  app.get("/api/blocked-contacts", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const blockedContacts = await storage.getBlockedContacts(userId);
+      res.json(blockedContacts);
+    } catch (error) {
+      console.error("Get blocked contacts error:", error);
+      res.status(500).json({ error: "차단 목록 조회에 실패했습니다" });
+    }
+  });
+
+  app.post("/api/blocked-contacts", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const { phone } = req.body;
+
+      if (!phone) {
+        return res.status(400).json({ error: "전화번호를 입력해주세요" });
+      }
+
+      const blocked = await storage.createBlockedContact({ userId, phone });
+      res.json(blocked);
+    } catch (error: any) {
+      console.error("Create blocked contact error:", error);
+      if (error.code === "23505") {
+        return res.status(400).json({ error: "이미 차단된 연락처입니다" });
+      }
+      res.status(500).json({ error: "연락처 차단에 실패했습니다" });
+    }
+  });
+
+  app.delete("/api/blocked-contacts/:id", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const id = z.string().parse(req.params.id);
+      await storage.deleteBlockedContact(id, userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete blocked contact error:", error);
+      res.status(500).json({ error: "차단 해제에 실패했습니다" });
+    }
+  });
+
   app.get("/api/conversations", isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as any).id;

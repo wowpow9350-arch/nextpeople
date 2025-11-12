@@ -21,6 +21,10 @@ import Shop from "@/pages/Shop";
 import Profile from "@/pages/Profile";
 import Notifications from "@/pages/Notifications";
 import Settings from "@/pages/Settings";
+import NotificationSettings from "@/pages/settings/NotificationSettings";
+import PasswordChange from "@/pages/settings/PasswordChange";
+import BlockContacts from "@/pages/settings/BlockContacts";
+import Terms from "@/pages/settings/Terms";
 import Notice from "@/pages/Notice";
 import MatchingGuide from "@/pages/MatchingGuide";
 import LoungeGuide from "@/pages/LoungeGuide";
@@ -75,6 +79,10 @@ function Router() {
           <Route path="/profile" component={Profile} />
           <Route path="/notifications" component={Notifications} />
           <Route path="/settings" component={Settings} />
+          <Route path="/settings/notifications" component={NotificationSettings} />
+          <Route path="/settings/password" component={PasswordChange} />
+          <Route path="/settings/block" component={BlockContacts} />
+          <Route path="/settings/terms" component={Terms} />
           <Route path="/notice" component={Notice} />
           <Route path="/matching-guide" component={MatchingGuide} />
           <Route path="/lounge-guide" component={LoungeGuide} />

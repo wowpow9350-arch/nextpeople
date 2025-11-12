@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { users, dailyMatches, matchActions, conversations, messages, posts, postComments, postReactions, interests, notifications, type User, type InsertUser, type DailyMatch, type InsertDailyMatch, type MatchAction, type InsertMatchAction, type Conversation, type InsertConversation, type Message, type InsertMessage, type Post, type InsertPost, type PostComment, type InsertPostComment, type PostReaction, type InsertPostReaction, type Interest, type InsertInterest, type Notification, type InsertNotification } from "@shared/schema";
+import { users, dailyMatches, matchActions, conversations, messages, posts, postComments, postReactions, interests, notifications, blockedContacts, type User, type InsertUser, type DailyMatch, type InsertDailyMatch, type MatchAction, type InsertMatchAction, type Conversation, type InsertConversation, type Message, type InsertMessage, type Post, type InsertPost, type PostComment, type InsertPostComment, type PostReaction, type InsertPostReaction, type Interest, type InsertInterest, type Notification, type InsertNotification, type BlockedContact, type InsertBlockedContact } from "@shared/schema";
 import { eq, and, or, desc, like, sql } from "drizzle-orm";
 
 export interface IStorage {
@@ -47,6 +47,12 @@ export interface IStorage {
   getUnreadNotificationCount(userId: string): Promise<number>;
   markNotificationAsRead(id: string): Promise<void>;
   markAllNotificationsAsRead(userId: string): Promise<void>;
+  
+  changePassword(userId: string, newPassword: string): Promise<void>;
+  
+  createBlockedContact(blockedContact: InsertBlockedContact): Promise<BlockedContact>;
+  getBlockedContacts(userId: string): Promise<BlockedContact[]>;
+  deleteBlockedContact(id: string, userId: string): Promise<void>;
 }
 
 export class DbStorage implements IStorage {
@@ -486,6 +492,32 @@ export class DbStorage implements IStorage {
       .update(notifications)
       .set({ isRead: true })
       .where(eq(notifications.userId, userId));
+  }
+
+  async changePassword(userId: string, newPassword: string): Promise<void> {
+    await db
+      .update(users)
+      .set({ password: newPassword })
+      .where(eq(users.id, userId));
+  }
+
+  async createBlockedContact(blockedContact: InsertBlockedContact): Promise<BlockedContact> {
+    const result = await db.insert(blockedContacts).values(blockedContact).returning();
+    return result[0];
+  }
+
+  async getBlockedContacts(userId: string): Promise<BlockedContact[]> {
+    return await db
+      .select()
+      .from(blockedContacts)
+      .where(eq(blockedContacts.userId, userId))
+      .orderBy(desc(blockedContacts.createdAt));
+  }
+
+  async deleteBlockedContact(id: string, userId: string): Promise<void> {
+    await db
+      .delete(blockedContacts)
+      .where(and(eq(blockedContacts.id, id), eq(blockedContacts.userId, userId)));
   }
 }
 
