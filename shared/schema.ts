@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, date, integer, timestamp, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, date, integer, timestamp, boolean, unique } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -76,6 +76,7 @@ export const posts = pgTable("posts", {
   category: varchar("category", { length: 20 }).notNull(),
   title: text("title").notNull(),
   content: text("content").notNull(),
+  photos: text("photos").array().default(sql`ARRAY[]::text[]`),
   viewCount: integer("view_count").default(0),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -87,6 +88,25 @@ export const postComments = pgTable("post_comments", {
   content: text("content").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
+
+export const postReactions = pgTable("post_reactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  postId: varchar("post_id").notNull().references(() => posts.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  reactionType: varchar("reaction_type", { length: 10 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  uniqueUserPost: unique().on(table.postId, table.userId),
+}));
+
+export const interests = pgTable("interests", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  fromUserId: varchar("from_user_id").notNull().references(() => users.id),
+  toUserId: varchar("to_user_id").notNull().references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  uniqueFromTo: unique().on(table.fromUserId, table.toUserId),
+}));
 
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -125,6 +145,18 @@ export const insertPostCommentSchema = createInsertSchema(postComments).omit({
   createdAt: true,
 });
 
+export const insertPostReactionSchema = createInsertSchema(postReactions).omit({
+  id: true,
+  createdAt: true,
+}).extend({
+  reactionType: z.enum(["like", "dislike"]),
+});
+
+export const insertInterestSchema = createInsertSchema(interests).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertDailyMatch = z.infer<typeof insertDailyMatchSchema>;
@@ -139,3 +171,7 @@ export type InsertPost = z.infer<typeof insertPostSchema>;
 export type Post = typeof posts.$inferSelect;
 export type InsertPostComment = z.infer<typeof insertPostCommentSchema>;
 export type PostComment = typeof postComments.$inferSelect;
+export type InsertPostReaction = z.infer<typeof insertPostReactionSchema>;
+export type PostReaction = typeof postReactions.$inferSelect;
+export type InsertInterest = z.infer<typeof insertInterestSchema>;
+export type Interest = typeof interests.$inferSelect;
