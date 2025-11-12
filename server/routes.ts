@@ -350,7 +350,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const existingAction = await storage.getMatchAction(userId, targetUserId);
       if (existingAction) {
-        return res.status(400).json({ error: "Action already taken" });
+        return res.status(400).json({ error: "이미 처리한 매칭입니다" });
       }
 
       const matchAction = await storage.createMatchAction({
@@ -359,7 +359,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         action,
       });
 
-      res.json(matchAction);
+      let conversation = null;
+      let mutualMatch = false;
+
+      if (action === "like") {
+        const reciprocalAction = await storage.getMatchAction(targetUserId, userId);
+        
+        if (reciprocalAction && reciprocalAction.action === "like") {
+          mutualMatch = true;
+          conversation = await storage.getOrCreateConversation(userId, targetUserId);
+        }
+      }
+
+      res.json({ 
+        matchAction, 
+        mutualMatch, 
+        conversation: conversation ? { id: conversation.id } : null 
+      });
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: "Invalid action data", details: error.errors });

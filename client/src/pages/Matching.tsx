@@ -9,6 +9,7 @@ import { Heart, X, Lock, Clock } from "lucide-react";
 import { type User } from "@shared/schema";
 import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
+import { useToast } from "@/hooks/use-toast";
 
 interface MatchData {
   id: string;
@@ -26,6 +27,7 @@ interface MatchData {
 export default function Matching() {
   const { user, isLoading: authLoading } = useAuth();
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedMatch, setSelectedMatch] = useState<MatchData | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -66,8 +68,28 @@ export default function Matching() {
     mutationFn: async ({ targetUserId, action }: { targetUserId: string; action: string }) => {
       return apiRequest("POST", "/api/matches/action", { targetUserId, action });
     },
-    onSuccess: () => {
+    onSuccess: (data: any, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/matches/today"] });
+      
+      if (data.mutualMatch) {
+        toast({
+          title: "🎉 매칭 성공!",
+          description: "서로 좋아요를 보냈습니다! 대화를 시작해보세요.",
+        });
+        queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
+      } else {
+        toast({
+          title: variables.action === "like" ? "좋아요!" : "패스",
+          description: variables.action === "like" ? "좋아요를 보냈습니다." : "다음 매칭을 기다려주세요.",
+        });
+      }
+    },
+    onError: () => {
+      toast({
+        title: "오류",
+        description: "작업에 실패했습니다.",
+        variant: "destructive",
+      });
     },
   });
 
@@ -89,7 +111,7 @@ export default function Matching() {
   const groupedMatches = timeSlots.map((slot) => ({
     ...slot,
     matches: matches.filter((m) => m.timeSlot === slot.hour),
-    isUnlocked: true, // 데모 모드: 모든 시간대 공개
+    isUnlocked: currentHour >= slot.hour,
   }));
 
   if (authLoading || isLoading) {
