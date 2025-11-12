@@ -373,6 +373,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (reciprocalAction && reciprocalAction.action === "like") {
           mutualMatch = true;
           conversation = await storage.getOrCreateConversation(userId, targetUserId);
+          
+          const currentUser = await storage.getUser(userId);
+          const targetUser = await storage.getUser(targetUserId);
+          
+          if (currentUser && targetUser) {
+            await storage.createNotification({
+              userId: targetUserId,
+              type: "match_success",
+              title: "매칭 성공💝",
+              message: `${currentUser.nickname || currentUser.name}님과 매칭되었어요! 지금 바로 확인해보세요😊`,
+              relatedId: conversation.id,
+              isRead: false,
+            });
+            
+            await storage.createNotification({
+              userId: userId,
+              type: "match_success",
+              title: "매칭 성공💝",
+              message: `${targetUser.nickname || targetUser.name}님과 매칭되었어요! 지금 바로 확인해보세요😊`,
+              relatedId: conversation.id,
+              isRead: false,
+            });
+          }
         }
       }
 
