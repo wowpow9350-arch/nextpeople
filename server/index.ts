@@ -6,6 +6,7 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { setupAuth } from "./auth";
 import { pool } from "./db";
+import { seedDemoData } from "./seed";
 
 const app = express();
 const PgSession = connectPgSimple(session);
@@ -106,7 +107,8 @@ app.use((req, res, next) => {
     port,
     host: "0.0.0.0",
     reusePort: true,
-  }, () => {
+  }, async () => {
     log(`serving on port ${port}`);
+    await seedDemoData();
   });
 })();
