@@ -345,8 +345,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/matches/action", isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as any).id;
-      const validatedData = matchActionRequestSchema.parse(req.body);
-      const { targetUserId, action } = validatedData;
+      const { targetUserId, action, rating, interestType } = req.body;
+
+      if (!targetUserId || !action) {
+        return res.status(400).json({ error: "필수 데이터가 누락되었습니다" });
+      }
 
       const existingAction = await storage.getMatchAction(userId, targetUserId);
       if (existingAction) {
@@ -357,6 +360,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId,
         targetUserId,
         action,
+        rating: rating || null,
+        interestType: interestType || null,
       });
 
       let conversation = null;

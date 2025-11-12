@@ -10,6 +10,7 @@ import { type User } from "@shared/schema";
 import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
+import { RatingModal } from "@/components/RatingModal";
 
 interface MatchData {
   id: string;
@@ -31,6 +32,8 @@ export default function Matching() {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedMatch, setSelectedMatch] = useState<MatchData | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [ratingModalOpen, setRatingModalOpen] = useState(false);
+  const [userToRate, setUserToRate] = useState<{ user: User; targetUserId: string } | null>(null);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -65,8 +68,13 @@ export default function Matching() {
   });
 
   const actionMutation = useMutation({
-    mutationFn: async ({ targetUserId, action }: { targetUserId: string; action: string }) => {
-      return apiRequest("POST", "/api/matches/action", { targetUserId, action });
+    mutationFn: async ({ targetUserId, action, rating, interestType }: { 
+      targetUserId: string; 
+      action: string;
+      rating?: number;
+      interestType?: string;
+    }) => {
+      return apiRequest("POST", "/api/matches/action", { targetUserId, action, rating, interestType });
     },
     onSuccess: (data: any, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/matches/today"] });
@@ -93,8 +101,26 @@ export default function Matching() {
     },
   });
 
-  const handleAction = (targetUserId: string, action: "like" | "pass") => {
-    actionMutation.mutate({ targetUserId, action });
+  const handleAction = (targetUserId: string, action: "like" | "pass", matchedUser?: User) => {
+    if (action === "like" && matchedUser) {
+      setUserToRate({ user: matchedUser, targetUserId });
+      setRatingModalOpen(true);
+    } else {
+      actionMutation.mutate({ targetUserId, action });
+    }
+  };
+
+  const handleRatingSubmit = (rating: number, interestType: "direct" | "manner") => {
+    if (userToRate) {
+      actionMutation.mutate({
+        targetUserId: userToRate.targetUserId,
+        action: "like",
+        rating,
+        interestType,
+      });
+      setRatingModalOpen(false);
+      setUserToRate(null);
+    }
   };
 
   const timeSlots = [
@@ -208,6 +234,18 @@ export default function Matching() {
           )}
         </DialogContent>
       </Dialog>
+
+      {userToRate && (
+        <RatingModal
+          open={ratingModalOpen}
+          onClose={() => {
+            setRatingModalOpen(false);
+            setUserToRate(null);
+          }}
+          user={userToRate.user}
+          onSubmit={handleRatingSubmit}
+        />
+      )}
     </div>
   );
 }
@@ -303,7 +341,7 @@ function MatchCard({ match, isUnlocked, onViewProfile, isPending }: MatchCardPro
 interface UserProfileProps {
   user: User;
   match: MatchData;
-  onAction: (targetUserId: string, action: "like" | "pass") => void;
+  onAction: (targetUserId: string, action: "like" | "pass", matchedUser?: User) => void;
   isPending: boolean;
 }
 
@@ -450,7 +488,7 @@ function UserProfile({ user, match, onAction, isPending }: UserProfileProps) {
             <Button
               variant="outline"
               className="flex-1 h-12"
-              onClick={() => onAction(user.id, "pass")}
+              onClick={() => onAction(user.id, "pass", user)}
               disabled={isPending}
               data-testid={`button-pass-${user.id}`}
             >
@@ -460,7 +498,7 @@ function UserProfile({ user, match, onAction, isPending }: UserProfileProps) {
             <Button
               variant="default"
               className="flex-1 h-12 bg-primary"
-              onClick={() => onAction(user.id, "like")}
+              onClick={() => onAction(user.id, "like", user)}
               disabled={isPending}
               data-testid={`button-like-${user.id}`}
             >
