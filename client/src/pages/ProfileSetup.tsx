@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +17,7 @@ import InterestSelector from "@/components/InterestSelector";
 export default function ProfileSetup() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { user, refetchUser } = useAuth();
   
   const [photos, setPhotos] = useState<string[]>([]);
   
@@ -40,10 +42,12 @@ export default function ProfileSetup() {
 
   const saveProfileMutation = useMutation({
     mutationFn: async () => {
-      const userId = localStorage.getItem("tempUserId") || "temp-user-id";
+      if (!user?.id) {
+        throw new Error("로그인이 필요합니다");
+      }
       
       return apiRequest("PUT", "/api/profile", {
-        userId,
+        userId: user.id,
         photos,
         bio,
         height: height ? parseInt(height) : undefined,
@@ -61,12 +65,13 @@ export default function ProfileSetup() {
         smoking,
       });
     },
-    onSuccess: () => {
+    onSuccess: async () => {
+      await refetchUser();
       toast({
         title: "프로필이 저장되었습니다",
         description: "이제 매칭을 시작할 수 있습니다!",
       });
-      setLocation("/main");
+      setLocation("/matching");
     },
     onError: (error) => {
       toast({

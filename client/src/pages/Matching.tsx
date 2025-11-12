@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Heart, X, Lock, Clock } from "lucide-react";
 import { type User } from "@shared/schema";
+import { useAuth } from "@/lib/auth";
+import { useLocation } from "wouter";
 
 interface MatchData {
   id: string;
@@ -22,11 +24,19 @@ interface MatchData {
 }
 
 export default function Matching() {
+  const { user, isLoading: authLoading } = useAuth();
+  const [, setLocation] = useLocation();
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedMatch, setSelectedMatch] = useState<MatchData | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
 
-  const userId = "temp-user-id";
+  useEffect(() => {
+    if (!authLoading && !user) {
+      setLocation("/");
+    }
+  }, [authLoading, user, setLocation]);
+
+  const userId = user?.id;
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -40,6 +50,7 @@ export default function Matching() {
     availableSlots: number[];
   }>({
     queryKey: ["/api/matches/today", userId],
+    enabled: !!userId,
   });
 
   const generateMutation = useMutation({
@@ -81,12 +92,16 @@ export default function Matching() {
     isUnlocked: true, // 데모 모드: 모든 시간대 공개
   }));
 
-  if (isLoading) {
+  if (authLoading || isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <p className="text-muted-foreground">로딩 중...</p>
       </div>
     );
+  }
+
+  if (!user) {
+    return null;
   }
 
   if (matches.length === 0) {

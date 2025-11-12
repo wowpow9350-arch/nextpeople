@@ -10,9 +10,11 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/lib/auth";
 import { type User, insertUserSchema } from "@shared/schema";
 import { z } from "zod";
 import { useEffect } from "react";
+import { useLocation } from "wouter";
 
 const profileUpdateSchema = insertUserSchema.partial().omit({
   username: true,
@@ -23,16 +25,25 @@ const profileUpdateSchema = insertUserSchema.partial().omit({
 type ProfileUpdateData = z.infer<typeof profileUpdateSchema>;
 
 export default function Profile() {
-  const userId = "temp-user-id";
+  const { user: currentUser, isLoading: authLoading } = useAuth();
+  const [, setLocation] = useLocation();
   const { toast } = useToast();
 
+  useEffect(() => {
+    if (!authLoading && !currentUser) {
+      setLocation("/");
+    }
+  }, [authLoading, currentUser, setLocation]);
+
   const { data: user, isLoading } = useQuery<User>({
-    queryKey: ["/api/profile", userId],
+    queryKey: ["/api/profile", currentUser?.id],
     queryFn: async () => {
-      const response = await fetch(`/api/profile/${userId}`);
+      if (!currentUser?.id) throw new Error("Not authenticated");
+      const response = await fetch(`/api/profile/${currentUser.id}`);
       if (!response.ok) throw new Error("Failed to fetch profile");
       return response.json();
     },
+    enabled: !!currentUser?.id,
   });
 
   const form = useForm<ProfileUpdateData>({
@@ -86,11 +97,12 @@ export default function Profile() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: ProfileUpdateData) => {
+      if (!currentUser?.id) throw new Error("Not authenticated");
       const { gender, ...updateData } = data;
-      return await apiRequest("PUT", `/api/profile/${userId}`, updateData);
+      return await apiRequest("PUT", `/api/profile/${currentUser.id}`, updateData);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/profile", userId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/profile", currentUser?.id] });
       toast({
         title: "프로필 저장 완료",
         description: "프로필이 성공적으로 업데이트되었습니다.",
@@ -109,12 +121,16 @@ export default function Profile() {
     updateMutation.mutate(data);
   };
 
-  if (isLoading) {
+  if (authLoading || isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <p className="text-muted-foreground">로딩 중...</p>
       </div>
     );
+  }
+
+  if (!currentUser) {
+    return null;
   }
 
   return (

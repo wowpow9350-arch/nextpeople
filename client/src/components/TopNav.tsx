@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Search, ShoppingBag, Bell, User, FileText, Info, HelpCircle } from "lucide-react";
+import { Search, ShoppingBag, Bell, User, FileText, Info, HelpCircle, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -9,9 +9,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useAuth } from "@/lib/auth";
 
 export default function TopNav() {
   const [location] = useLocation();
+  const { user, logout } = useAuth();
+
+  const handleLogout = async () => {
+    await logout();
+  };
 
   return (
     <header className="bg-background border-b sticky top-0 z-50">
@@ -95,6 +101,11 @@ export default function TopNav() {
                   <HelpCircle className="w-4 h-4 mr-2" />
                   문의하기
                 </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleLogout} data-testid="menu-logout">
+                <LogOut className="w-4 h-4 mr-2" />
+                로그아웃
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

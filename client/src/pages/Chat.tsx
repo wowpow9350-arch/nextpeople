@@ -10,6 +10,7 @@ import { ArrowLeft, Send } from "lucide-react";
 import { type User, type Message } from "@shared/schema";
 import { format, isToday, isYesterday } from "date-fns";
 import { ko } from "date-fns/locale";
+import { useAuth } from "@/lib/auth";
 
 interface ConversationDetails {
   id: string;
@@ -23,8 +24,16 @@ interface ConversationDetails {
 export default function Chat() {
   const [, params] = useRoute("/chat/:conversationId");
   const [, setLocation] = useLocation();
+  const { user, isLoading: authLoading } = useAuth();
   const conversationId = params?.conversationId;
-  const userId = "temp-user-id";
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      setLocation("/");
+    }
+  }, [authLoading, user, setLocation]);
+
+  const userId = user?.id;
 
   const [messageText, setMessageText] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -36,7 +45,7 @@ export default function Chat() {
       if (!response.ok) throw new Error("Failed to fetch messages");
       return response.json();
     },
-    enabled: !!conversationId,
+    enabled: !!conversationId && !!userId,
     refetchInterval: 3000, // Poll every 3 seconds for new messages
   });
 
@@ -61,11 +70,12 @@ export default function Chat() {
   const { data: conversations } = useQuery<ConversationDetails[]>({
     queryKey: ["/api/conversations", userId],
     queryFn: async () => {
+      if (!userId) throw new Error("Not authenticated");
       const response = await fetch(`/api/conversations?userId=${userId}`);
       if (!response.ok) throw new Error("Failed to fetch conversations");
       return response.json();
     },
-    enabled: !!conversationId,
+    enabled: !!conversationId && !!userId,
   });
 
   const conversation = conversations?.find((c) => c.id === conversationId);
