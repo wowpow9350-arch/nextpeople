@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Search, ShoppingBag, Bell, User, FileText, Info, HelpCircle, LogOut } from "lucide-react";
+import { Search, ShoppingBag, Bell, User, FileText, Info, HelpCircle, Settings } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,17 +15,13 @@ import { useAuth } from "@/lib/auth";
 
 export default function TopNav() {
   const [location] = useLocation();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
 
   const { data: unreadCount } = useQuery<{ count: number }>({
     queryKey: ["/api/notifications/unread-count"],
     enabled: !!user,
     refetchInterval: 30000,
   });
-
-  const handleLogout = async () => {
-    await logout();
-  };
 
   return (
     <header className="bg-background border-b sticky top-0 z-50">
@@ -93,6 +89,12 @@ export default function TopNav() {
                   프로필
                 </Link>
               </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/settings" data-testid="menu-settings">
+                  <Settings className="w-4 h-4 mr-2" />
+                  설정
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
                 <Link href="/notice" data-testid="menu-notice">
@@ -117,11 +119,6 @@ export default function TopNav() {
                   <HelpCircle className="w-4 h-4 mr-2" />
                   문의하기
                 </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleLogout} data-testid="menu-logout">
-                <LogOut className="w-4 h-4 mr-2" />
-                로그아웃
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

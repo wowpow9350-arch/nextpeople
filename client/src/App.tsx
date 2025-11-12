@@ -20,6 +20,7 @@ import Search from "@/pages/Search";
 import Shop from "@/pages/Shop";
 import Profile from "@/pages/Profile";
 import Notifications from "@/pages/Notifications";
+import Settings from "@/pages/Settings";
 import Notice from "@/pages/Notice";
 import MatchingGuide from "@/pages/MatchingGuide";
 import LoungeGuide from "@/pages/LoungeGuide";
@@ -46,6 +47,7 @@ function Router() {
     location.startsWith("/shop") ||
     location.startsWith("/profile") ||
     location.startsWith("/notifications") ||
+    location.startsWith("/settings") ||
     location.startsWith("/notice") ||
     location.startsWith("/matching-guide") ||
     location.startsWith("/lounge-guide") ||
@@ -72,6 +74,7 @@ function Router() {
           <Route path="/shop" component={Shop} />
           <Route path="/profile" component={Profile} />
           <Route path="/notifications" component={Notifications} />
+          <Route path="/settings" component={Settings} />
           <Route path="/notice" component={Notice} />
           <Route path="/matching-guide" component={MatchingGuide} />
           <Route path="/lounge-guide" component={LoungeGuide} />
