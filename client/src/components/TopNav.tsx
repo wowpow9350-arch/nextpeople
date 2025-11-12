@@ -1,6 +1,8 @@
 import { Link, useLocation } from "wouter";
 import { Search, ShoppingBag, Bell, User, FileText, Info, HelpCircle, LogOut } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,6 +16,12 @@ import { useAuth } from "@/lib/auth";
 export default function TopNav() {
   const [location] = useLocation();
   const { user, logout } = useAuth();
+
+  const { data: unreadCount } = useQuery<{ count: number }>({
+    queryKey: ["/api/notifications/unread-count"],
+    enabled: !!user,
+    refetchInterval: 30000,
+  });
 
   const handleLogout = async () => {
     await logout();
@@ -52,11 +60,19 @@ export default function TopNav() {
           </Link>
 
           <Link 
-            href="/profile" 
-            className="p-2 rounded-md hover-elevate active-elevate-2" 
+            href="/notifications" 
+            className="p-2 rounded-md hover-elevate active-elevate-2 relative" 
             data-testid="button-notifications"
           >
             <Bell className="w-5 h-5" />
+            {unreadCount && unreadCount.count > 0 && (
+              <Badge 
+                variant="destructive" 
+                className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs"
+              >
+                {unreadCount.count > 9 ? "9+" : unreadCount.count}
+              </Badge>
+            )}
           </Link>
 
           <DropdownMenu>

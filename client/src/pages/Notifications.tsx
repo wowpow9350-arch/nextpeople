@@ -12,7 +12,7 @@ import { ko } from "date-fns/locale";
 import type { Notification } from "@shared/schema";
 
 export default function Notifications() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState<"all" | "interest">("all");
 
   const { data: notifications = [], isLoading } = useQuery<Notification[]>({
