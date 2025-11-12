@@ -45,6 +45,9 @@ Preferred communication style: Simple, everyday language.
 - Send message (`POST /api/conversations/:conversationId/messages`)
 - Mark messages as read (`PUT /api/messages/read/:conversationId`)
 - Lounge posts and interactions (POST/GET for posts, comments, reactions, interests)
+- Interest card viewing system:
+  - `GET /api/interests/received` - Get all received interest cards with redacted preview for unviewed
+  - `POST /api/interests/:interestId/view` - View interest card (costs 1 bonus, reveals full sender details)
 
 **Middleware**: 
 - JSON body parsing with raw body capture for webhooks
@@ -60,11 +63,13 @@ Preferred communication style: Simple, everyday language.
 **ORM**: Drizzle ORM for type-safe database queries and schema management.
 
 **Schema Design**:
-- `users` table: Core user profile with authentication credentials, personal details, lifestyle preferences, and profile completion status
+- `users` table: Core user profile with authentication credentials, personal details, lifestyle preferences, profile completion status, and bonus balance
 - `dailyMatches` table: Time-slotted match records linking users with reveal timestamps
 - `matchActions` table: User interactions (like/pass) on matches
 - `conversations` table: 1:1 chat conversations between mutually matched users
 - `messages` table: Individual messages within conversations with read status tracking
+- `interests` table: User-to-user interest expressions with view tracking (viewedAt, viewCost, refundedAt) for bonus-based card viewing system
+- `bonusTransactions` table: Tracks all bonus credits/debits with transaction types and references
 
 **Key Design Decisions**:
 - UUID primary keys for all tables
@@ -108,3 +113,32 @@ Preferred communication style: Simple, everyday language.
 - PostCSS with Autoprefixer
 - Class variance authority for component variants
 - clsx and tailwind-merge for class name composition
+
+## Recent Changes (November 2025)
+
+### Interest Card Viewing System
+Implemented a complete bonus-based interest card viewing system with strong security and privacy protections:
+
+**Features**:
+1. **Blurred Preview**: Unviewed interest cards show only placeholder data (name='???', gender='unknown', empty photos)
+2. **Paid Viewing**: Recipients pay 1 bonus to view full sender details
+3. **Auto-Refund**: Unviewed interests are automatically refunded after 24 hours (hourly cron job)
+4. **SenderPreview DTO**: Safe data transfer object excludes sensitive fields (password, phone, username, bonus)
+
+**Security**:
+- Transaction-based bonus operations with FOR UPDATE locks prevent race conditions
+- Refund-then-view protection: cards marked as refunded cannot be viewed
+- fromUserId and sender.id both redacted until payment
+- All unviewed card fields use placeholder values (no gender leakage)
+
+**Demo Data**:
+- 6 demo users created on server startup: 3 female (지민, 수현, 유나), 3 male (민재, 동현, 지훈)
+- 9 interests for testing the card viewing flow
+- Login credentials: username (e.g., user_jimin), password (password123)
+- Each user starts with 10 bonus
+
+**Technical Implementation**:
+- Idempotent seed system (server/seed.ts) runs on every startup
+- Hourly cron job for automatic refunds (setInterval in routes.ts)
+- ReceivedInterests page (/interests) with blur effect and confirmation dialog
+- Type-safe with Partial<SenderPreview> throughout frontend
