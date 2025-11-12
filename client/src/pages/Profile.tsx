@@ -87,7 +87,8 @@ export default function Profile() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: ProfileUpdateData) => {
-      return await apiRequest("PUT", `/api/profile/${userId}`, data);
+      const { gender, ...updateData } = data;
+      return await apiRequest("PUT", `/api/profile/${userId}`, updateData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/profile", userId] });
