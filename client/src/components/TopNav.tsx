@@ -1,6 +1,14 @@
 import { Link, useLocation } from "wouter";
-import { Search, ShoppingBag, Bell, User } from "lucide-react";
+import { Search, ShoppingBag, Bell, User, FileText, Info, HelpCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default function TopNav() {
   const [location] = useLocation();
@@ -45,13 +53,51 @@ export default function TopNav() {
             <Bell className="w-5 h-5" />
           </Link>
 
-          <Link 
-            href="/profile" 
-            className="p-2 rounded-md hover-elevate active-elevate-2" 
-            data-testid="button-profile"
-          >
-            <User className="w-5 h-5" />
-          </Link>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button 
+                className="p-2 rounded-md hover-elevate active-elevate-2" 
+                data-testid="button-profile-menu"
+              >
+                <User className="w-5 h-5" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuLabel>내 메뉴</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link href="/profile" data-testid="menu-profile">
+                  <User className="w-4 h-4 mr-2" />
+                  프로필
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link href="/notice" data-testid="menu-notice">
+                  <Bell className="w-4 h-4 mr-2" />
+                  공지사항
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/matching-guide" data-testid="menu-matching-guide">
+                  <Info className="w-4 h-4 mr-2" />
+                  매칭 이용 안내
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/lounge-guide" data-testid="menu-lounge-guide">
+                  <FileText className="w-4 h-4 mr-2" />
+                  라운지 이용 안내
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/inquiry" data-testid="menu-inquiry">
+                  <HelpCircle className="w-4 h-4 mr-2" />
+                  문의하기
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </nav>
       </div>
     </header>
