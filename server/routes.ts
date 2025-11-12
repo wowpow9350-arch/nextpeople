@@ -496,6 +496,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       
       const message = await storage.createMessage(validatedData);
+      
+      const conversation = await db
+        .select()
+        .from(conversations)
+        .where(eq(conversations.id, conversationId))
+        .limit(1);
+      
+      if (conversation.length > 0) {
+        const conv = conversation[0];
+        const recipientId = conv.user1Id === userId ? conv.user2Id : conv.user1Id;
+        const sender = await storage.getUser(userId);
+        
+        if (sender && recipientId) {
+          await storage.createNotification({
+            userId: recipientId,
+            type: "new_message",
+            title: "새 메시지💌",
+            message: `${sender.nickname || sender.name}님이 메시지를 보냈어요`,
+            relatedId: conversationId,
+            isRead: false,
+          });
+        }
+      }
+      
       res.json(message);
     } catch (error) {
       if (error instanceof z.ZodError) {
