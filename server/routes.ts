@@ -6,8 +6,11 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import { storage } from "./storage";
+import { db } from "./db";
+import { conversations } from "@shared/schema";
 import { insertMatchActionSchema, insertMessageSchema, insertPostSchema, insertPostCommentSchema, insertPostReactionSchema, insertInterestSchema } from "@shared/schema";
 import { z } from "zod";
+import { eq } from "drizzle-orm";
 import { isAuthenticated } from "./auth";
 
 const uploadDir = path.join(process.cwd(), "uploads");
@@ -439,6 +442,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       console.error("Match action error:", error);
       res.status(500).json({ error: "Failed to save action" });
+    }
+  });
+
+  app.get("/api/notifications", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const type = req.query.type as string | undefined;
+      const notifications = await storage.getNotifications(userId, type);
+      res.json(notifications);
+    } catch (error) {
+      console.error("Get notifications error:", error);
+      res.status(500).json({ error: "알림 조회에 실패했습니다" });
+    }
+  });
+
+  app.get("/api/notifications/unread-count", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const count = await storage.getUnreadNotificationCount(userId);
+      res.json({ count });
+    } catch (error) {
+      console.error("Get unread notification count error:", error);
+      res.status(500).json({ error: "읽지 않은 알림 수 조회에 실패했습니다" });
+    }
+  });
+
+  app.put("/api/notifications/:id/read", isAuthenticated, async (req, res) => {
+    try {
+      const id = z.string().parse(req.params.id);
+      await storage.markNotificationAsRead(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Mark notification as read error:", error);
+      res.status(500).json({ error: "알림 읽음 처리에 실패했습니다" });
+    }
+  });
+
+  app.put("/api/notifications/read-all", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      await storage.markAllNotificationsAsRead(userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Mark all notifications as read error:", error);
+      res.status(500).json({ error: "모든 알림 읽음 처리에 실패했습니다" });
     }
   });
 
