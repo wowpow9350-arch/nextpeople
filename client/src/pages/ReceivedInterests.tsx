@@ -1,10 +1,11 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Heart, Eye, Clock } from "lucide-react";
+import { Heart, Eye, Clock, User } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { type Interest, type SenderPreview } from "@shared/schema";
@@ -135,27 +136,40 @@ export default function ReceivedInterests() {
                       </div>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-4">
-                      <Avatar className="w-16 h-16" data-testid={`avatar-sender-${interest.id}`}>
-                        <AvatarImage src={interest.sender.photos?.[0]} />
-                        <AvatarFallback>{interest.sender.name?.[0] || '?'}</AvatarFallback>
-                      </Avatar>
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <div className="font-semibold text-lg" data-testid={`text-sender-name-${interest.id}`}>
-                            {interest.sender.nickname || interest.sender.name || '???'}
+                    <div>
+                      <div className="flex items-center gap-4 mb-3">
+                        <Avatar className="w-16 h-16" data-testid={`avatar-sender-${interest.id}`}>
+                          <AvatarImage src={interest.sender.photos?.[0]} />
+                          <AvatarFallback>{interest.sender.name?.[0] || '?'}</AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            <div className="font-semibold text-lg" data-testid={`text-sender-name-${interest.id}`}>
+                              {interest.sender.nickname || interest.sender.name || '???'}
+                            </div>
+                            {interest.viewedAt && (
+                              <Badge variant="secondary">열람 완료</Badge>
+                            )}
                           </div>
-                          {interest.viewedAt && (
-                            <Badge variant="secondary">열람 완료</Badge>
+                          <div className="text-sm text-muted-foreground">
+                            {interest.sender.job || "직업 미공개"} · {interest.sender.height || "??"}cm
+                          </div>
+                          {interest.sender.bio && (
+                            <p className="text-sm mt-2">{interest.sender.bio}</p>
                           )}
                         </div>
-                        <div className="text-sm text-muted-foreground">
-                          {interest.sender.job || "직업 미공개"} · {interest.sender.height || "??"}cm
-                        </div>
-                        {interest.sender.bio && (
-                          <p className="text-sm mt-2">{interest.sender.bio}</p>
-                        )}
                       </div>
+                      <Button
+                        variant="outline"
+                        className="w-full"
+                        asChild
+                        data-testid={`button-view-profile-${interest.id}`}
+                      >
+                        <Link href={`/profile/${interest.sender.id}?from=interest&interestId=${interest.id}`}>
+                          <User className="w-4 h-4 mr-2" />
+                          프로필 보기
+                        </Link>
+                      </Button>
                     </div>
                   )}
                 </CardContent>

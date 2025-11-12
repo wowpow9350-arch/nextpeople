@@ -19,6 +19,7 @@ import PostCreate from "@/pages/PostCreate";
 import Search from "@/pages/Search";
 import Shop from "@/pages/Shop";
 import Profile from "@/pages/Profile";
+import ProfileView from "@/pages/ProfileView";
 import ReceivedInterests from "@/pages/ReceivedInterests";
 import Notifications from "@/pages/Notifications";
 import Settings from "@/pages/Settings";
@@ -79,6 +80,7 @@ function Router() {
           <Route path="/search" component={Search} />
           <Route path="/shop" component={Shop} />
           <Route path="/profile" component={Profile} />
+          <Route path="/profile/:userId" component={ProfileView} />
           <Route path="/interests" component={ReceivedInterests} />
           <Route path="/interests/received" component={ReceivedInterests} />
           <Route path="/notifications" component={Notifications} />

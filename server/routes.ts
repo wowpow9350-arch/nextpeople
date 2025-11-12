@@ -239,6 +239,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/profile/:userId", isAuthenticated, async (req, res) => {
+    try {
+      const targetUserId = z.string().parse(req.params.userId);
+      const user = await storage.getUser(targetUserId);
+
+      if (!user) {
+        return res.status(404).json({ error: "사용자를 찾을 수 없습니다" });
+      }
+
+      const { password, username, phone, bonus, ...publicProfile } = user;
+      res.json(publicProfile);
+    } catch (error) {
+      console.error("Get user profile error:", error);
+      res.status(500).json({ error: "프로필 조회에 실패했습니다" });
+    }
+  });
+
   app.post("/api/profile/:targetUserId/view", isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as any).id;
@@ -868,6 +885,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const interest = await storage.createInterest(validatedData);
+      
+      const sender = await storage.getUser(userId);
+      if (sender) {
+        await storage.createNotification({
+          userId: validatedData.toUserId,
+          type: "interest_received",
+          title: "새로운 호감이 도착했어요!",
+          message: `${sender.nickname || sender.name}님이 회원님에게 호감을 보냈습니다. 1 bonus로 카드를 열람해보세요!`,
+          relatedId: interest.id,
+        });
+      }
+      
       res.json(interest);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -928,6 +957,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("View interest card error:", error);
       res.status(500).json({ error: "Failed to view interest card" });
+    }
+  });
+
+  app.post("/api/interests/respond", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const { interestId, action } = req.body;
+      
+      if (!interestId || !action) {
+        return res.status(400).json({ error: "interestId and action are required" });
+      }
+
+      const receivedInterests = await storage.getReceivedInterests(userId);
+      const interest = receivedInterests.find(i => i.id === interestId);
+      
+      if (!interest) {
+        return res.status(404).json({ error: "호감 카드를 찾을 수 없습니다" });
+      }
+
+      if (!interest.viewedAt) {
+        return res.status(400).json({ error: "먼저 호감 카드를 열람해주세요" });
+      }
+
+      if (action === "accept") {
+        const conversation = await storage.getOrCreateConversation(interest.fromUserId, userId);
+        res.json({ success: true, conversationId: conversation.id });
+      } else if (action === "reject") {
+        res.json({ success: true });
+      } else {
+        return res.status(400).json({ error: "Invalid action" });
+      }
+    } catch (error) {
+      console.error("Interest response error:", error);
+      res.status(500).json({ error: "Failed to respond to interest" });
     }
   });
 
