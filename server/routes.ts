@@ -236,6 +236,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/profile/:targetUserId/view", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const targetUserId = z.string().parse(req.params.targetUserId);
+
+      const viewerAction = await storage.getMatchAction(userId, targetUserId);
+      const targetAction = await storage.getMatchAction(targetUserId, userId);
+
+      if (targetAction && targetAction.action === "like" && !viewerAction) {
+        const viewer = await storage.getUser(userId);
+        if (viewer) {
+          await storage.createNotification({
+            userId: targetUserId,
+            type: "interest_viewed",
+            title: "호감 확인🤭",
+            message: `내가 보낸 라온지 호감을 상대방이 확인했어요🤭`,
+            relatedId: userId,
+            isRead: false,
+          });
+        }
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Profile view tracking error:", error);
+      res.status(500).json({ error: "프로필 조회 기록 실패" });
+    }
+  });
+
   app.put("/api/profile/edit", isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as any).id;
