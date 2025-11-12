@@ -13,8 +13,9 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
 import { type User, insertUserSchema } from "@shared/schema";
 import { z } from "zod";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
+import PhotoUploader from "@/components/PhotoUploader";
 
 const profileUpdateSchema = insertUserSchema.partial().omit({
   username: true,
@@ -28,6 +29,7 @@ export default function Profile() {
   const { user: currentUser, isLoading: authLoading } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const [photos, setPhotos] = useState<string[]>([]);
 
   useEffect(() => {
     if (!authLoading && !currentUser) {
@@ -91,13 +93,17 @@ export default function Profile() {
         drinking: user.drinking || "",
         smoking: user.smoking || "",
       });
+      setPhotos(user.photos || []);
     }
   }, [user, form]);
 
   const updateMutation = useMutation({
     mutationFn: async (data: ProfileUpdateData) => {
       const { gender, ...updateData } = data;
-      return await apiRequest("PUT", "/api/profile/edit", updateData);
+      return await apiRequest("PUT", "/api/profile/edit", {
+        ...updateData,
+        photos,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/profile"] });
@@ -136,9 +142,18 @@ export default function Profile() {
       <div className="max-w-2xl mx-auto p-4 space-y-6">
         <h1 className="text-2xl font-semibold">프로필</h1>
 
+        <Card>
+          <CardHeader>
+            <CardTitle>프로필 사진</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <PhotoUploader photos={photos} onPhotosChange={setPhotos} />
+          </CardContent>
+        </Card>
+
         <Card data-testid="card-profile-edit">
           <CardHeader>
-            <CardTitle>프로필 편집</CardTitle>
+            <CardTitle>프로필 정보</CardTitle>
           </CardHeader>
           <CardContent>
             <Form {...form}>
