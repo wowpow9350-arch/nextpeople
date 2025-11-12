@@ -1,4 +1,5 @@
 import { storage } from "./storage";
+import bcrypt from "bcrypt";
 
 export async function seedDemoData() {
   try {
@@ -166,7 +167,8 @@ export async function seedDemoData() {
     const createdUsers = [];
     for (const userData of demoUsers) {
       try {
-        const user = await storage.createUser(userData);
+        const hashedPassword = await bcrypt.hash(userData.password, 10);
+        const user = await storage.createUser({ ...userData, password: hashedPassword });
         createdUsers.push(user);
         console.log(`Created user: ${user.name} (${user.gender})`);
       } catch (error: any) {
