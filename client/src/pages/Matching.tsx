@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Heart, X, Lock, Clock } from "lucide-react";
 import { type User } from "@shared/schema";
 import { useAuth } from "@/lib/auth";
@@ -34,6 +35,8 @@ export default function Matching() {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [ratingModalOpen, setRatingModalOpen] = useState(false);
   const [userToRate, setUserToRate] = useState<{ user: User; targetUserId: string } | null>(null);
+  const [confirmLikeOpen, setConfirmLikeOpen] = useState(false);
+  const [pendingLike, setPendingLike] = useState<{ targetUserId: string; matchedUser?: User } | null>(null);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -102,11 +105,24 @@ export default function Matching() {
   });
 
   const handleAction = (targetUserId: string, action: "like" | "pass", matchedUser?: User) => {
-    if (action === "like" && matchedUser) {
-      setUserToRate({ user: matchedUser, targetUserId });
-      setRatingModalOpen(true);
+    if (action === "like") {
+      setPendingLike({ targetUserId, matchedUser });
+      setConfirmLikeOpen(true);
     } else {
       actionMutation.mutate({ targetUserId, action });
+    }
+  };
+
+  const handleConfirmLike = () => {
+    setConfirmLikeOpen(false);
+    if (pendingLike) {
+      if (pendingLike.matchedUser) {
+        setUserToRate({ user: pendingLike.matchedUser, targetUserId: pendingLike.targetUserId });
+        setRatingModalOpen(true);
+      } else {
+        actionMutation.mutate({ targetUserId: pendingLike.targetUserId, action: "like" });
+      }
+      setPendingLike(null);
     }
   };
 
@@ -246,6 +262,22 @@ export default function Matching() {
           onSubmit={handleRatingSubmit}
         />
       )}
+
+      <AlertDialog open={confirmLikeOpen} onOpenChange={setConfirmLikeOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>좋아요 보내기</AlertDialogTitle>
+            <AlertDialogDescription>
+              좋아요를 보내시겠습니까?<br />
+              <span className="font-semibold text-primary">4 보너스</span>가 사용됩니다.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-like">아니요</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmLike} data-testid="button-confirm-like">네</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ArrowLeft, Send } from "lucide-react";
 import { type User, type Message } from "@shared/schema";
@@ -37,6 +38,8 @@ export default function Chat() {
 
   const [messageText, setMessageText] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [confirmSendOpen, setConfirmSendOpen] = useState(false);
+  const [pendingMessage, setPendingMessage] = useState<string | null>(null);
 
   const { data: messages, isLoading } = useQuery<Message[]>({
     queryKey: ["/api/conversations", conversationId, "messages"],
@@ -99,7 +102,16 @@ export default function Chat() {
 
   const handleSend = () => {
     if (messageText.trim() && !sendMessageMutation.isPending) {
-      sendMessageMutation.mutate(messageText.trim());
+      setPendingMessage(messageText.trim());
+      setConfirmSendOpen(true);
+    }
+  };
+
+  const handleConfirmSend = () => {
+    setConfirmSendOpen(false);
+    if (pendingMessage) {
+      sendMessageMutation.mutate(pendingMessage);
+      setPendingMessage(null);
     }
   };
 
@@ -222,6 +234,22 @@ export default function Chat() {
           </div>
         </div>
       </div>
+
+      <AlertDialog open={confirmSendOpen} onOpenChange={setConfirmSendOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>메시지 보내기</AlertDialogTitle>
+            <AlertDialogDescription>
+              메시지를 보내시겠습니까?<br />
+              <span className="font-semibold text-primary">12 보너스</span>가 사용됩니다.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-message">아니요</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmSend} data-testid="button-confirm-message">네</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

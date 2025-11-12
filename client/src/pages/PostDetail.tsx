@@ -3,6 +3,7 @@ import { useParams, useLocation } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { ArrowLeft, Eye, MessageCircle, ThumbsUp, ThumbsDown, Heart } from "lucide-react";
 import { type Post, type User, type PostComment } from "@shared/schema";
 import { formatDistanceToNow } from "date-fns";
@@ -25,6 +26,8 @@ export default function PostDetail() {
   const [commentText, setCommentText] = useState("");
   const { toast } = useToast();
   const userId = "temp-user-id";
+  const [confirmInterestOpen, setConfirmInterestOpen] = useState(false);
+  const [pendingInterestUserId, setPendingInterestUserId] = useState<string | null>(null);
 
   const category = params.category || "free";
   const postId = params.postId || "";
@@ -94,7 +97,16 @@ export default function PostDetail() {
   };
 
   const handleInterest = (toUserId: string) => {
-    interestMutation.mutate(toUserId);
+    setPendingInterestUserId(toUserId);
+    setConfirmInterestOpen(true);
+  };
+
+  const handleConfirmInterest = () => {
+    setConfirmInterestOpen(false);
+    if (pendingInterestUserId) {
+      interestMutation.mutate(pendingInterestUserId);
+      setPendingInterestUserId(null);
+    }
   };
 
   if (isLoading) {
@@ -232,6 +244,22 @@ export default function PostDetail() {
           )}
         </div>
       </div>
+
+      <AlertDialog open={confirmInterestOpen} onOpenChange={setConfirmInterestOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>호감 보내기</AlertDialogTitle>
+            <AlertDialogDescription>
+              호감을 보내시겠습니까?<br />
+              <span className="font-semibold text-primary">4 보너스</span>가 사용됩니다.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-interest">아니요</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmInterest} data-testid="button-confirm-interest">네</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
