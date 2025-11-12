@@ -45,6 +45,8 @@ setupAuth();
 app.use(passport.initialize());
 app.use(passport.session());
 
+app.use("/uploads", express.static("uploads"));
+
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;
