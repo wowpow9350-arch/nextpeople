@@ -17,6 +17,7 @@ export default function Lounge() {
     { id: "all", label: "전체" },
     { id: "free", label: "자유", path: "/posts/free" },
     { id: "celeb", label: "셀소", path: "/posts/celeb" },
+    { id: "story", label: "스토리", path: "/posts/story" },
   ];
 
   const { data: posts } = useQuery<PostWithDetails[]>({

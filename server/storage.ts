@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { users, dailyMatches, matchActions, conversations, messages, posts, postComments, type User, type InsertUser, type DailyMatch, type InsertDailyMatch, type MatchAction, type InsertMatchAction, type Conversation, type InsertConversation, type Message, type InsertMessage, type Post, type InsertPost, type PostComment, type InsertPostComment } from "@shared/schema";
+import { users, dailyMatches, matchActions, conversations, messages, posts, postComments, postReactions, interests, type User, type InsertUser, type DailyMatch, type InsertDailyMatch, type MatchAction, type InsertMatchAction, type Conversation, type InsertConversation, type Message, type InsertMessage, type Post, type InsertPost, type PostComment, type InsertPostComment, type PostReaction, type InsertPostReaction, type Interest, type InsertInterest } from "@shared/schema";
 import { eq, and, or, desc, like, sql } from "drizzle-orm";
 
 export interface IStorage {
@@ -32,6 +32,15 @@ export interface IStorage {
   
   getPostComments(postId: string): Promise<(PostComment & { author: User })[]>;
   createPostComment(comment: InsertPostComment): Promise<PostComment>;
+  
+  createOrUpdatePostReaction(reaction: InsertPostReaction): Promise<{ reaction: PostReaction | null; toggled: boolean }>;
+  getPostReaction(postId: string, userId: string): Promise<PostReaction | undefined>;
+  deletePostReaction(postId: string, userId: string): Promise<void>;
+  getPostReactionCounts(postId: string): Promise<{ likes: number; dislikes: number }>;
+  
+  createInterest(interest: InsertInterest): Promise<Interest>;
+  getInterest(fromUserId: string, toUserId: string): Promise<Interest | undefined>;
+  hasInterest(fromUserId: string, toUserId: string): Promise<boolean>;
 }
 
 export class DbStorage implements IStorage {
@@ -335,6 +344,79 @@ export class DbStorage implements IStorage {
   async createPostComment(insertComment: InsertPostComment): Promise<PostComment> {
     const result = await db.insert(postComments).values(insertComment).returning();
     return result[0];
+  }
+
+  async createOrUpdatePostReaction(insertReaction: InsertPostReaction): Promise<{ reaction: PostReaction | null; toggled: boolean }> {
+    const existing = await this.getPostReaction(insertReaction.postId, insertReaction.userId);
+    
+    if (existing) {
+      if (existing.reactionType === insertReaction.reactionType) {
+        await this.deletePostReaction(insertReaction.postId, insertReaction.userId);
+        return { reaction: null, toggled: true };
+      } else {
+        const result = await db
+          .update(postReactions)
+          .set({ reactionType: insertReaction.reactionType })
+          .where(and(
+            eq(postReactions.postId, insertReaction.postId),
+            eq(postReactions.userId, insertReaction.userId)
+          ))
+          .returning();
+        return { reaction: result[0], toggled: false };
+      }
+    } else {
+      const result = await db.insert(postReactions).values(insertReaction).returning();
+      return { reaction: result[0], toggled: false };
+    }
+  }
+
+  async getPostReaction(postId: string, userId: string): Promise<PostReaction | undefined> {
+    const result = await db
+      .select()
+      .from(postReactions)
+      .where(and(eq(postReactions.postId, postId), eq(postReactions.userId, userId)));
+    return result[0];
+  }
+
+  async deletePostReaction(postId: string, userId: string): Promise<void> {
+    await db
+      .delete(postReactions)
+      .where(and(eq(postReactions.postId, postId), eq(postReactions.userId, userId)));
+  }
+
+  async getPostReactionCounts(postId: string): Promise<{ likes: number; dislikes: number }> {
+    const reactions = await db
+      .select()
+      .from(postReactions)
+      .where(eq(postReactions.postId, postId));
+    
+    const likes = reactions.filter(r => r.reactionType === "like").length;
+    const dislikes = reactions.filter(r => r.reactionType === "dislike").length;
+    
+    return { likes, dislikes };
+  }
+
+  async createInterest(insertInterest: InsertInterest): Promise<Interest> {
+    const existing = await this.getInterest(insertInterest.fromUserId, insertInterest.toUserId);
+    if (existing) {
+      return existing;
+    }
+    
+    const result = await db.insert(interests).values(insertInterest).returning();
+    return result[0];
+  }
+
+  async getInterest(fromUserId: string, toUserId: string): Promise<Interest | undefined> {
+    const result = await db
+      .select()
+      .from(interests)
+      .where(and(eq(interests.fromUserId, fromUserId), eq(interests.toUserId, toUserId)));
+    return result[0];
+  }
+
+  async hasInterest(fromUserId: string, toUserId: string): Promise<boolean> {
+    const interest = await this.getInterest(fromUserId, toUserId);
+    return !!interest;
   }
 }
 

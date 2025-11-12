@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertMatchActionSchema, insertMessageSchema, insertPostSchema, insertPostCommentSchema } from "@shared/schema";
+import { insertMatchActionSchema, insertMessageSchema, insertPostSchema, insertPostCommentSchema, insertPostReactionSchema, insertInterestSchema } from "@shared/schema";
 import { z } from "zod";
 
 const registerSchema = z.object({
@@ -371,6 +371,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       console.error("Create comment error:", error);
       res.status(500).json({ error: "Failed to create comment" });
+    }
+  });
+
+  app.post("/api/posts/:postId/reactions", async (req, res) => {
+    try {
+      const postId = z.string().parse(req.params.postId);
+      const bodySchema = z.object({
+        userId: z.string(),
+        reactionType: z.enum(["like", "dislike"]),
+      });
+      const validatedData = bodySchema.parse(req.body);
+      const result = await storage.createOrUpdatePostReaction({ ...validatedData, postId });
+      res.json(result);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid reaction data", details: error.errors });
+      }
+      console.error("Create reaction error:", error);
+      res.status(500).json({ error: "Failed to create reaction" });
+    }
+  });
+
+  app.get("/api/posts/:postId/reactions", async (req, res) => {
+    try {
+      const postId = z.string().parse(req.params.postId);
+      const userId = z.string().parse(req.query.userId);
+      
+      const counts = await storage.getPostReactionCounts(postId);
+      const userReaction = await storage.getPostReaction(postId, userId);
+      
+      res.json({
+        likes: counts.likes,
+        dislikes: counts.dislikes,
+        userReaction: userReaction?.reactionType || null,
+      });
+    } catch (error) {
+      console.error("Get reactions error:", error);
+      res.status(500).json({ error: "Failed to get reactions" });
+    }
+  });
+
+  app.post("/api/interests", async (req, res) => {
+    try {
+      const validatedData = insertInterestSchema.parse(req.body);
+      const interest = await storage.createInterest(validatedData);
+      res.json(interest);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid interest data", details: error.errors });
+      }
+      console.error("Create interest error:", error);
+      res.status(500).json({ error: "Failed to send interest" });
+    }
+  });
+
+  app.get("/api/interests/:fromUserId/:toUserId", async (req, res) => {
+    try {
+      const fromUserId = z.string().parse(req.params.fromUserId);
+      const toUserId = z.string().parse(req.params.toUserId);
+      
+      const hasInterest = await storage.hasInterest(fromUserId, toUserId);
+      res.json({ hasInterest });
+    } catch (error) {
+      console.error("Check interest error:", error);
+      res.status(500).json({ error: "Failed to check interest" });
     }
   });
 

@@ -1,7 +1,9 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, date, integer, timestamp, boolean, unique } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, date, integer, timestamp, boolean, unique, pgEnum } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+
+export const reactionTypeEnum = pgEnum("reaction_type_enum", ["like", "dislike"]);
 
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -93,7 +95,7 @@ export const postReactions = pgTable("post_reactions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   postId: varchar("post_id").notNull().references(() => posts.id),
   userId: varchar("user_id").notNull().references(() => users.id),
-  reactionType: varchar("reaction_type", { length: 10 }).notNull(),
+  reactionType: reactionTypeEnum("reaction_type").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 }, (table) => ({
   uniqueUserPost: unique().on(table.postId, table.userId),
@@ -148,8 +150,6 @@ export const insertPostCommentSchema = createInsertSchema(postComments).omit({
 export const insertPostReactionSchema = createInsertSchema(postReactions).omit({
   id: true,
   createdAt: true,
-}).extend({
-  reactionType: z.enum(["like", "dislike"]),
 });
 
 export const insertInterestSchema = createInsertSchema(interests).omit({

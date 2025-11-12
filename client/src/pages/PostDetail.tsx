@@ -3,12 +3,13 @@ import { useParams, useLocation } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft, Eye, MessageCircle } from "lucide-react";
+import { ArrowLeft, Eye, MessageCircle, ThumbsUp, ThumbsDown, Heart } from "lucide-react";
 import { type Post, type User, type PostComment } from "@shared/schema";
 import { formatDistanceToNow } from "date-fns";
 import { ko } from "date-fns/locale";
 import { useState } from "react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface PostWithAuthor extends Post {
   author: User;
@@ -22,6 +23,7 @@ export default function PostDetail() {
   const params = useParams<{ category: string; postId: string }>();
   const [, setLocation] = useLocation();
   const [commentText, setCommentText] = useState("");
+  const { toast } = useToast();
   const userId = "temp-user-id";
 
   const category = params.category || "free";
@@ -60,10 +62,39 @@ export default function PostDetail() {
     },
   });
 
+  const reactionMutation = useMutation({
+    mutationFn: async (reactionType: "like" | "dislike") => {
+      return await apiRequest("POST", `/api/posts/${postId}/reactions`, { userId, reactionType });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/posts", postId] });
+    },
+  });
+
+  const interestMutation = useMutation({
+    mutationFn: async (toUserId: string) => {
+      return await apiRequest("POST", "/api/interests", { fromUserId: userId, toUserId });
+    },
+    onSuccess: () => {
+      toast({
+        title: "호감 전송 완료",
+        description: "상대방에게 호감을 보냈습니다.",
+      });
+    },
+  });
+
   const handleSubmitComment = () => {
     if (commentText.trim() && !commentMutation.isPending) {
       commentMutation.mutate(commentText.trim());
     }
+  };
+
+  const handleReaction = (reactionType: "like" | "dislike") => {
+    reactionMutation.mutate(reactionType);
+  };
+
+  const handleInterest = (toUserId: string) => {
+    interestMutation.mutate(toUserId);
   };
 
   if (isLoading) {
@@ -102,7 +133,16 @@ export default function PostDetail() {
             <div className="space-y-2">
               <h2 className="text-2xl font-semibold">{post.title}</h2>
               <div className="flex items-center justify-between text-sm text-muted-foreground">
-                <span>{post.author.nickname || post.author.name}</span>
+                <div className="flex items-center gap-2">
+                  <span>{post.author.nickname || post.author.name}</span>
+                  <button
+                    onClick={() => handleInterest(post.userId)}
+                    className="p-1 hover-elevate active-elevate-2 rounded-md"
+                    data-testid={`button-interest-${post.author.id}`}
+                  >
+                    <Heart className="w-4 h-4" />
+                  </button>
+                </div>
                 <div className="flex items-center gap-3">
                   <span className="flex items-center gap-1">
                     <Eye className="w-4 h-4" />
@@ -119,6 +159,24 @@ export default function PostDetail() {
             </div>
             <div className="border-t pt-4">
               <p className="whitespace-pre-wrap">{post.content}</p>
+            </div>
+            <div className="flex items-center gap-2 pt-2 border-t">
+              <button
+                onClick={() => handleReaction("like")}
+                className="flex items-center gap-1 text-sm hover-elevate active-elevate-2 px-3 py-2 rounded-md"
+                data-testid={`button-like-${post.id}`}
+              >
+                <ThumbsUp className="w-4 h-4" />
+                <span>좋아요</span>
+              </button>
+              <button
+                onClick={() => handleReaction("dislike")}
+                className="flex items-center gap-1 text-sm hover-elevate active-elevate-2 px-3 py-2 rounded-md"
+                data-testid={`button-dislike-${post.id}`}
+              >
+                <ThumbsDown className="w-4 h-4" />
+                <span>싫어요</span>
+              </button>
             </div>
           </CardContent>
         </Card>

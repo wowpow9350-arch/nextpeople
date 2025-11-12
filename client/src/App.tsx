@@ -12,6 +12,7 @@ import Conversations from "@/pages/Conversations";
 import Chat from "@/pages/Chat";
 import Lounge from "@/pages/Lounge";
 import PostList from "@/pages/PostList";
+import StoryList from "@/pages/StoryList";
 import PostDetail from "@/pages/PostDetail";
 import PostCreate from "@/pages/PostCreate";
 import Search from "@/pages/Search";
@@ -52,6 +53,7 @@ function Router() {
           <Route path="/conversations" component={Conversations} />
           <Route path="/chat/:conversationId" component={Chat} />
           <Route path="/lounge" component={Lounge} />
+          <Route path="/posts/story" component={StoryList} />
           <Route path="/posts/:category" component={PostList} />
           <Route path="/posts/:category/new" component={PostCreate} />
           <Route path="/posts/:category/:postId" component={PostDetail} />

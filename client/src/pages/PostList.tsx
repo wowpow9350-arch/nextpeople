@@ -1,11 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams, Link, useLocation } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, Eye, MessageCircle } from "lucide-react";
+import { Plus, Eye, MessageCircle, ThumbsUp, ThumbsDown, Heart } from "lucide-react";
 import { type Post, type User } from "@shared/schema";
 import { formatDistanceToNow } from "date-fns";
 import { ko } from "date-fns/locale";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import type { MouseEvent } from "react";
 
 interface PostWithDetails extends Post {
   author: User;
@@ -16,6 +19,8 @@ export default function PostList() {
   const params = useParams<{ category: string }>();
   const [, setLocation] = useLocation();
   const category = params.category || "free";
+  const { toast } = useToast();
+  const userId = "temp-user-id";
 
   const { data: posts, isLoading } = useQuery<PostWithDetails[]>({
     queryKey: ["/api/posts", category],
@@ -26,10 +31,44 @@ export default function PostList() {
     },
   });
 
+  const reactionMutation = useMutation({
+    mutationFn: async ({ postId, reactionType }: { postId: string; reactionType: "like" | "dislike" }) => {
+      return await apiRequest("POST", `/api/posts/${postId}/reactions`, { userId, reactionType });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/posts", category] });
+    },
+  });
+
+  const interestMutation = useMutation({
+    mutationFn: async (toUserId: string) => {
+      return await apiRequest("POST", "/api/interests", { fromUserId: userId, toUserId });
+    },
+    onSuccess: () => {
+      toast({
+        title: "호감 전송 완료",
+        description: "상대방에게 호감을 보냈습니다.",
+      });
+    },
+  });
+
+  const handleReaction = (e: MouseEvent, postId: string, reactionType: "like" | "dislike") => {
+    e.preventDefault();
+    e.stopPropagation();
+    reactionMutation.mutate({ postId, reactionType });
+  };
+
+  const handleInterest = (e: MouseEvent, toUserId: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    interestMutation.mutate(toUserId);
+  };
+
   const tabs = [
     { id: "all", label: "전체", path: "/lounge" },
     { id: "free", label: "자유", path: "/posts/free" },
     { id: "celeb", label: "셀소", path: "/posts/celeb" },
+    { id: "story", label: "스토리", path: "/posts/story" },
   ];
 
   if (isLoading) {
@@ -91,7 +130,7 @@ export default function PostList() {
             {posts.map((post) => (
               <Link key={post.id} href={`/posts/${category}/${post.id}`}>
                 <Card className="hover-elevate" data-testid={`card-post-${post.id}`}>
-                  <CardContent className="p-4 space-y-2">
+                  <CardContent className="p-4 space-y-3">
                     <h3 className="font-semibold text-lg line-clamp-1">
                       {post.title}
                     </h3>
@@ -99,7 +138,16 @@ export default function PostList() {
                       {post.content}
                     </p>
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span>{post.author.nickname || post.author.name}</span>
+                      <div className="flex items-center gap-2">
+                        <span>{post.author.nickname || post.author.name}</span>
+                        <button
+                          onClick={(e) => handleInterest(e, post.userId)}
+                          className="p-1 hover-elevate active-elevate-2 rounded-md"
+                          data-testid={`button-interest-${post.author.id}`}
+                        >
+                          <Heart className="w-3 h-3" />
+                        </button>
+                      </div>
                       <div className="flex items-center gap-3">
                         <span className="flex items-center gap-1">
                           <Eye className="w-3 h-3" />
@@ -116,6 +164,24 @@ export default function PostList() {
                           }) : ""}
                         </span>
                       </div>
+                    </div>
+                    <div className="flex items-center gap-2 pt-2 border-t">
+                      <button
+                        onClick={(e) => handleReaction(e, post.id, "like")}
+                        className="flex items-center gap-1 text-sm hover-elevate active-elevate-2 px-2 py-1 rounded-md"
+                        data-testid={`button-like-${post.id}`}
+                      >
+                        <ThumbsUp className="w-4 h-4" />
+                        <span>좋아요</span>
+                      </button>
+                      <button
+                        onClick={(e) => handleReaction(e, post.id, "dislike")}
+                        className="flex items-center gap-1 text-sm hover-elevate active-elevate-2 px-2 py-1 rounded-md"
+                        data-testid={`button-dislike-${post.id}`}
+                      >
+                        <ThumbsDown className="w-4 h-4" />
+                        <span>싫어요</span>
+                      </button>
                     </div>
                   </CardContent>
                 </Card>
