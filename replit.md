@@ -14,7 +14,7 @@ Preferred communication style: Simple, everyday language.
 
 **Framework**: React 18 with TypeScript, using Vite as the build tool and development server.
 
-**Routing**: Client-side routing implemented with `wouter`, a lightweight routing library. Routes include login, registration (multi-step), account recovery, profile setup, and the main matching interface.
+**Routing**: Client-side routing implemented with `wouter`, a lightweight routing library. Routes include login, registration (multi-step), account recovery, profile setup, profile editing, main matching interface, conversations, lounge (with bulletin boards and story section), search, and shop.
 
 **State Management**: TanStack Query (React Query) for server state management, with optimistic updates and cache invalidation. Local component state managed with React hooks.
 
@@ -33,7 +33,10 @@ Preferred communication style: Simple, everyday language.
 **Framework**: Express.js with TypeScript running on Node.js.
 
 **API Design**: RESTful API with JSON request/response format. Key endpoints include:
-- Profile management (`PUT /api/profile`)
+- Profile management:
+  - `PUT /api/profile` - Initial profile setup with userId in body
+  - `GET /api/profile/:userId` - Get user profile
+  - `PUT /api/profile/:userId` - Update user profile (with field validation, excludes username/password/gender/profileCompleted)
 - Match generation (`POST /api/matches/generate`)
 - Match actions (`POST /api/matches/action`)
 - Daily matches retrieval (`GET /api/matches/today/:userId`)
@@ -41,6 +44,7 @@ Preferred communication style: Simple, everyday language.
 - Conversation messages (`GET /api/conversations/:conversationId/messages`)
 - Send message (`POST /api/conversations/:conversationId/messages`)
 - Mark messages as read (`PUT /api/messages/read/:conversationId`)
+- Lounge posts and interactions (POST/GET for posts, comments, reactions, interests)
 
 **Middleware**: 
 - JSON body parsing with raw body capture for webhooks
@@ -70,7 +74,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Authentication
 
-**Current Implementation**: Basic username/password authentication with phone verification flow (UI implemented, backend integration pending).
+**Current Implementation**: Basic username/password authentication with phone verification flow (UI implemented, backend integration pending). Profile editing uses temporary user ID ("temp-user-id") for demo purposes; to be replaced with authenticated session-based user context.
 
 **Session Management**: Connect-pg-simple for PostgreSQL-backed session storage (dependency present).
 
