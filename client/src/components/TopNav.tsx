@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Search, ShoppingBag, Bell, User, FileText, Info, HelpCircle, Settings, LogOut } from "lucide-react";
+import { Search, ShoppingBag, Bell, User, FileText, Info, HelpCircle, Settings, LogOut, Heart } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -31,6 +31,12 @@ export default function TopNav() {
 
   const { data: unreadCount } = useQuery<{ count: number }>({
     queryKey: ["/api/notifications/unread-count"],
+    enabled: !!user,
+    refetchInterval: 30000,
+  });
+
+  const { data: unreadInterestsCount } = useQuery<{ count: number }>({
+    queryKey: ["/api/interests/received/unread-count"],
     enabled: !!user,
     refetchInterval: 30000,
   });
@@ -99,6 +105,20 @@ export default function TopNav() {
                 <Link href="/profile" data-testid="menu-profile">
                   <User className="w-4 h-4 mr-2" />
                   프로필
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/interests/received" data-testid="menu-interests" className="relative">
+                  <Heart className="w-4 h-4 mr-2" />
+                  받은 호감
+                  {unreadInterestsCount && unreadInterestsCount.count > 0 && (
+                    <Badge 
+                      variant="destructive" 
+                      className="ml-auto h-5 min-w-5 flex items-center justify-center px-1 text-xs"
+                    >
+                      {unreadInterestsCount.count > 9 ? "9+" : unreadInterestsCount.count}
+                    </Badge>
+                  )}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>

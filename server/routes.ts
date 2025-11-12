@@ -891,6 +891,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/interests/received/unread-count", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const receivedInterests = await storage.getReceivedInterests(userId);
+      const unreadCount = receivedInterests.filter(interest => !interest.viewedAt && !interest.refundedAt).length;
+      res.json({ count: unreadCount });
+    } catch (error) {
+      console.error("Get unread interests count error:", error);
+      res.status(500).json({ error: "Failed to get unread interests count" });
+    }
+  });
+
   app.get("/api/interests/received", isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as any).id;

@@ -79,6 +79,7 @@ function Router() {
           <Route path="/search" component={Search} />
           <Route path="/shop" component={Shop} />
           <Route path="/profile" component={Profile} />
+          <Route path="/interests" component={ReceivedInterests} />
           <Route path="/interests/received" component={ReceivedInterests} />
           <Route path="/notifications" component={Notifications} />
           <Route path="/settings" component={Settings} />
