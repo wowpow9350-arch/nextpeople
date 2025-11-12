@@ -52,6 +52,8 @@ export const matchActions = pgTable("match_actions", {
   userId: varchar("user_id").notNull().references(() => users.id),
   targetUserId: varchar("target_user_id").notNull().references(() => users.id),
   action: varchar("action", { length: 10 }).notNull(),
+  rating: integer("rating"),
+  interestType: varchar("interest_type", { length: 20 }),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
