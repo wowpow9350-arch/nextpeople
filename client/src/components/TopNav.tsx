@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Search, ShoppingBag, Bell, User, FileText, Info, HelpCircle, Settings, LogOut, Heart } from "lucide-react";
+import { PenSquare, ShoppingBag, Bell, User, FileText, Info, HelpCircle, Settings, LogOut, Heart } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -64,11 +64,11 @@ export default function TopNav() {
 
         <nav className="flex items-center gap-1">
           <Link 
-            href="/search" 
+            href="/posts/free/new" 
             className="p-2 rounded-md hover-elevate active-elevate-2" 
-            data-testid="button-search"
+            data-testid="button-create-post"
           >
-            <Search className="w-5 h-5" />
+            <PenSquare className="w-5 h-5" />
           </Link>
 
           <Link 
