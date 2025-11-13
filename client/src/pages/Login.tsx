@@ -38,7 +38,9 @@ export default function Login() {
     }
   };
 
-  const handleSkipToMain = () => {
+  const handleSkipToMain = (e: React.MouseEvent | React.TouchEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
     localStorage.setItem("tempUserId", "temp-user-id");
     setLocation("/matching");
   };
@@ -136,9 +138,11 @@ export default function Login() {
               <Button
                 type="button"
                 variant="secondary"
-                className="w-full h-10"
+                className="w-full h-10 cursor-pointer"
                 onClick={handleSkipToMain}
+                onTouchEnd={handleSkipToMain}
                 data-testid="button-skip-to-main"
+                style={{ WebkitTapHighlightColor: 'rgba(0,0,0,0.1)' }}
               >
                 데모로 매칭 페이지 보기
               </Button>
