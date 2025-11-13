@@ -121,7 +121,7 @@ function Router() {
       {showFAB && (
         <Button 
           size="icon"
-          className="fixed bottom-20 left-5 h-14 w-14 rounded-full shadow-lg z-50 bg-foreground hover:bg-foreground/90 text-background"
+          className="fixed bottom-20 right-5 h-14 w-14 rounded-full shadow-lg z-50 bg-foreground hover:bg-foreground/90 text-background"
           onClick={() => setLocation(getFABPath())}
           data-testid="button-create-post-fab"
         >
