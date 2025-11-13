@@ -66,19 +66,27 @@ export default function Lounge() {
             <Link key={post.id} href={`/posts/${post.category}/${post.id}`}>
               <Card className="hover-elevate" data-testid={`card-post-${post.id}`}>
                 <CardContent className="p-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <h3 className="font-medium line-clamp-1 flex-1">
-                      {post.title}
-                    </h3>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground shrink-0">
-                      <span className="flex items-center gap-1">
-                        <Eye className="w-3 h-3" />
-                        {post.viewCount || 0}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <MessageCircle className="w-3 h-3" />
-                        {post.commentCount || 0}
-                      </span>
+                  <div className="flex items-center gap-3">
+                    <Avatar className="h-10 w-10 shrink-0">
+                      <AvatarFallback className={post.author.gender === "female" ? "bg-red-100 text-red-600" : "bg-blue-100 text-blue-600"}>
+                        {(post.author.nickname || post.author.name).charAt(0)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-medium line-clamp-1">
+                        {post.title}
+                      </h3>
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                        <span>방금 전</span>
+                        <span className="flex items-center gap-1">
+                          <Eye className="w-3 h-3" />
+                          {post.viewCount || 0}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <MessageCircle className="w-3 h-3" />
+                          {post.commentCount || 0}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </CardContent>
@@ -91,7 +99,7 @@ export default function Lounge() {
       <Link href={`${currentPath}/new`}>
         <Button 
           size="icon"
-          className="fixed bottom-20 right-6 h-14 w-14 rounded-full shadow-lg z-50"
+          className="fixed bottom-24 right-6 h-14 w-14 rounded-full shadow-lg z-50 bg-foreground hover:bg-foreground/90 text-background"
           data-testid="button-create-post"
         >
           <Plus className="w-6 h-6" />
