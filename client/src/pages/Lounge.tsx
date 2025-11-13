@@ -65,39 +65,20 @@ export default function Lounge() {
           posts.map((post) => (
             <Link key={post.id} href={`/posts/${post.category}/${post.id}`}>
               <Card className="hover-elevate" data-testid={`card-post-${post.id}`}>
-                <CardContent className="p-4">
-                  <div className="flex items-start gap-3">
-                    <Avatar className="w-10 h-10">
-                      <AvatarFallback className="bg-primary/10 text-primary">
-                        {(post.author.nickname || post.author.name).charAt(0)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 space-y-2">
-                      <h3 className="font-semibold text-base line-clamp-1">
-                        {post.title}
-                      </h3>
-                      <p className="text-sm text-muted-foreground line-clamp-2">
-                        {post.content}
-                      </p>
-                      <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span>{post.author.nickname || post.author.name}</span>
-                        <div className="flex items-center gap-3">
-                          <span className="flex items-center gap-1">
-                            <Eye className="w-3 h-3" />
-                            {post.viewCount || 0}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <MessageCircle className="w-3 h-3" />
-                            {post.commentCount || 0}
-                          </span>
-                          <span>
-                            {post.createdAt ? formatDistanceToNow(new Date(post.createdAt), {
-                              addSuffix: true,
-                              locale: ko,
-                            }) : ""}
-                          </span>
-                        </div>
-                      </div>
+                <CardContent className="p-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="font-medium line-clamp-1 flex-1">
+                      {post.title}
+                    </h3>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground shrink-0">
+                      <span className="flex items-center gap-1">
+                        <Eye className="w-3 h-3" />
+                        {post.viewCount || 0}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <MessageCircle className="w-3 h-3" />
+                        {post.commentCount || 0}
+                      </span>
                     </div>
                   </div>
                 </CardContent>
@@ -110,7 +91,7 @@ export default function Lounge() {
       <Link href={`${currentPath}/new`}>
         <Button 
           size="icon"
-          className="fixed bottom-20 right-6 h-14 w-14 rounded-full shadow-lg z-50"
+          className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg z-50"
           data-testid="button-create-post"
         >
           <Plus className="w-6 h-6" />
