@@ -163,15 +163,6 @@ export default function PostList() {
         )}
       </div>
 
-      <Button 
-        size="icon"
-        className="fixed bottom-20 right-4 h-14 w-14 rounded-full shadow-lg z-50 bg-foreground hover:bg-foreground/90 text-background"
-        onClick={() => setLocation(`/posts/${category}/new`)}
-        data-testid="button-create-post-fab"
-      >
-        <Plus className="w-6 h-6" />
-      </Button>
-
       <AlertDialog open={confirmInterestOpen} onOpenChange={setConfirmInterestOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>

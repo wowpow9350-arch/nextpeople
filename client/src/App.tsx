@@ -3,6 +3,7 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { Button } from "@/components/ui/button";
 import { AuthProvider } from "@/lib/auth";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
@@ -35,9 +36,10 @@ import Inquiry from "@/pages/Inquiry";
 import NotFound from "@/pages/not-found";
 import TopNav from "@/components/TopNav";
 import BottomNav from "@/components/BottomNav";
+import { Plus } from "lucide-react";
 
 function Router() {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
   
   const showBottomNav = 
     location === "/matching" || 
@@ -62,6 +64,21 @@ function Router() {
     location.startsWith("/matching-guide") ||
     location.startsWith("/lounge-guide") ||
     location.startsWith("/inquiry");
+
+  const showFAB = 
+    location === "/lounge" || 
+    location.startsWith("/posts/celeb") ||
+    location.startsWith("/posts/free");
+
+  const getFABPath = () => {
+    if (location === "/lounge" || location.startsWith("/posts/celeb")) {
+      return "/posts/celeb/new";
+    }
+    if (location.startsWith("/posts/free")) {
+      return "/posts/free/new";
+    }
+    return "/posts/celeb/new";
+  };
 
   return (
     <>
@@ -101,6 +118,16 @@ function Router() {
         </Switch>
       </div>
       {showBottomNav && <BottomNav />}
+      {showFAB && (
+        <Button 
+          size="icon"
+          className="fixed bottom-20 right-4 h-14 w-14 rounded-full shadow-lg z-50 bg-foreground hover:bg-foreground/90 text-background"
+          onClick={() => setLocation(getFABPath())}
+          data-testid="button-create-post-fab"
+        >
+          <Plus className="w-6 h-6" />
+        </Button>
+      )}
     </>
   );
 }
