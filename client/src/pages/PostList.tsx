@@ -19,8 +19,8 @@ interface PostWithDetails extends Post {
 
 export default function PostList() {
   const params = useParams<{ category: string }>();
-  const [, setLocation] = useLocation();
-  const category = params.category || "free";
+  const [location, setLocation] = useLocation();
+  const category = params.category || (location === "/lounge" ? "celeb" : "free");
   const { toast } = useToast();
   const userId = "temp-user-id";
   const [confirmInterestOpen, setConfirmInterestOpen] = useState(false);
