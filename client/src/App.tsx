@@ -9,6 +9,7 @@ import Register from "@/pages/Register";
 import AccountRecovery from "@/pages/AccountRecovery";
 import ProfileSetup from "@/pages/ProfileSetup";
 import Matching from "@/pages/Matching";
+import LikedMatches from "@/pages/LikedMatches";
 import Conversations from "@/pages/Conversations";
 import Chat from "@/pages/Chat";
 import Lounge from "@/pages/Lounge";
@@ -40,11 +41,13 @@ function Router() {
   
   const showBottomNav = 
     location === "/matching" || 
+    location === "/liked" ||
     location === "/conversations" ||
     location.startsWith("/chat/");
 
   const showTopNav = 
     location === "/matching" || 
+    location === "/liked" ||
     location === "/conversations" ||
     location.startsWith("/chat/") ||
     location.startsWith("/lounge") ||
@@ -70,6 +73,7 @@ function Router() {
           <Route path="/account-recovery" component={AccountRecovery} />
           <Route path="/profile-setup" component={ProfileSetup} />
           <Route path="/matching" component={Matching} />
+          <Route path="/liked" component={LikedMatches} />
           <Route path="/conversations" component={Conversations} />
           <Route path="/chat/:conversationId" component={Chat} />
           <Route path="/lounge" component={Lounge} />

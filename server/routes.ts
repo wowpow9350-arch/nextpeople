@@ -391,6 +391,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/matches/liked", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const likedMatches = await storage.getLikedMatches(userId);
+      res.json(likedMatches);
+    } catch (error) {
+      console.error("Get liked matches error:", error);
+      res.status(500).json({ error: "Failed to get liked matches" });
+    }
+  });
+
   app.post("/api/matches/action", isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as any).id;

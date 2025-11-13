@@ -17,6 +17,7 @@ export interface IStorage {
   createMatchAction(action: InsertMatchAction): Promise<MatchAction>;
   getMatchAction(userId: string, targetUserId: string): Promise<MatchAction | undefined>;
   getMutualMatches(userId: string): Promise<User[]>;
+  getLikedMatches(userId: string): Promise<(MatchAction & { matchedUser: User })[]>;
   
   getOrCreateConversation(user1Id: string, user2Id: string): Promise<Conversation>;
   getConversations(userId: string): Promise<(Conversation & { otherUser: User; lastMessage?: Message })[]>;
@@ -155,6 +156,24 @@ export class DbStorage implements IStorage {
       .from(matchActions)
       .where(and(eq(matchActions.userId, userId), eq(matchActions.targetUserId, targetUserId)));
     return result[0];
+  }
+
+  async getLikedMatches(userId: string): Promise<(MatchAction & { matchedUser: User })[]> {
+    const likedActions = await db
+      .select()
+      .from(matchActions)
+      .where(and(eq(matchActions.userId, userId), eq(matchActions.action, "like")))
+      .orderBy(desc(matchActions.createdAt));
+
+    const result = [];
+    for (const action of likedActions) {
+      const user = await this.getUser(action.targetUserId);
+      if (user) {
+        result.push({ ...action, matchedUser: user });
+      }
+    }
+
+    return result;
   }
 
   async getMutualMatches(userId: string): Promise<User[]> {

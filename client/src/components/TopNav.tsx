@@ -46,14 +46,20 @@ export default function TopNav() {
       <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Link 
-            href="/lounge" 
-            className="text-lg font-semibold hover-elevate px-2 py-1 rounded-md" 
-            data-testid="link-lounge"
+            href="/matching" 
+            className={`text-lg font-semibold hover-elevate px-2 py-1 rounded-md ${location === "/matching" ? "text-primary" : ""}`}
+            data-testid="link-today"
           >
-            Lounge
+            Today
           </Link>
           <span className="text-muted-foreground">|</span>
-          <span className="text-lg font-medium text-muted-foreground">Best</span>
+          <Link 
+            href="/liked" 
+            className={`text-lg font-semibold hover-elevate px-2 py-1 rounded-md ${location === "/liked" ? "text-primary" : ""}`}
+            data-testid="link-liked"
+          >
+            Like
+          </Link>
         </div>
 
         <nav className="flex items-center gap-1">
