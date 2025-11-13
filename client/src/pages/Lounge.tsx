@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
-import { Eye, MessageCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Eye, MessageCircle, Plus } from "lucide-react";
 import { type Post, type User } from "@shared/schema";
 import { formatDistanceToNow } from "date-fns";
 import { ko } from "date-fns/locale";
@@ -13,12 +14,15 @@ interface PostWithDetails extends Post {
 }
 
 export default function Lounge() {
+  const [location] = useLocation();
+  
   const tabs = [
-    { id: "all", label: "전체" },
-    { id: "free", label: "자유", path: "/posts/free" },
     { id: "celeb", label: "셀소", path: "/posts/celeb" },
-    { id: "story", label: "스토리", path: "/posts/story" },
+    { id: "free", label: "자유", path: "/posts/free" },
   ];
+
+  const currentTab = location.includes("/posts/free") ? "free" : "celeb";
+  const currentPath = location.includes("/posts/free") ? "/posts/free" : "/posts/celeb";
 
   const { data: posts } = useQuery<PostWithDetails[]>({
     queryKey: ["/api/posts"],
@@ -30,16 +34,16 @@ export default function Lounge() {
   });
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-20">
       <div className="border-b bg-background sticky top-14 z-40">
         <div className="max-w-7xl mx-auto px-4">
           <nav className="flex items-center gap-6">
             {tabs.map((tab) => (
               <Link 
                 key={tab.id} 
-                href={tab.path || "/lounge"}
+                href={tab.path}
                 className={`py-3 px-1 border-b-2 transition-colors ${
-                  tab.id === "all"
+                  currentTab === tab.id
                     ? "border-foreground text-foreground font-semibold"
                     : "border-transparent text-muted-foreground hover:text-foreground"
                 }`}
@@ -102,6 +106,16 @@ export default function Lounge() {
           ))
         )}
       </div>
+
+      <Link href={`${currentPath}/new`}>
+        <Button 
+          size="icon"
+          className="fixed bottom-20 right-6 h-14 w-14 rounded-full shadow-lg z-50"
+          data-testid="button-create-post"
+        >
+          <Plus className="w-6 h-6" />
+        </Button>
+      </Link>
     </div>
   );
 }

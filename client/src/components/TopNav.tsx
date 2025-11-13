@@ -64,9 +64,9 @@ export default function TopNav() {
 
         <nav className="flex items-center gap-1">
           <Link 
-            href="/posts/free/new" 
+            href="/lounge" 
             className="p-2 rounded-md hover-elevate active-elevate-2" 
-            data-testid="button-create-post"
+            data-testid="button-lounge"
           >
             <PenSquare className="w-5 h-5" />
           </Link>

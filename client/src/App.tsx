@@ -76,7 +76,13 @@ function Router() {
           <Route path="/liked" component={LikedMatches} />
           <Route path="/conversations" component={Conversations} />
           <Route path="/chat/:conversationId" component={Chat} />
-          <Route path="/lounge" component={Lounge} />
+          <Route path="/lounge">
+            {() => {
+              const [, setLocation] = useLocation();
+              setLocation("/posts/celeb");
+              return null;
+            }}
+          </Route>
           <Route path="/posts/story" component={StoryList} />
           <Route path="/posts/:category" component={PostList} />
           <Route path="/posts/:category/new" component={PostCreate} />

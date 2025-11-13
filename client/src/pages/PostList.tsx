@@ -78,10 +78,8 @@ export default function PostList() {
   };
 
   const tabs = [
-    { id: "all", label: "전체", path: "/lounge" },
-    { id: "free", label: "자유", path: "/posts/free" },
     { id: "celeb", label: "셀소", path: "/posts/celeb" },
-    { id: "story", label: "스토리", path: "/posts/story" },
+    { id: "free", label: "자유", path: "/posts/free" },
   ];
 
   if (isLoading) {
@@ -93,36 +91,25 @@ export default function PostList() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-20">
       <div className="border-b bg-background sticky top-14 z-40">
         <div className="max-w-7xl mx-auto px-4">
-          <div className="flex items-center justify-between">
-            <nav className="flex items-center gap-6">
-              {tabs.map((tab) => (
-                <Link 
-                  key={tab.id} 
-                  href={tab.path}
-                  className={`py-3 px-1 border-b-2 transition-colors ${
-                    (tab.id === "all" && !category) ||
-                    (tab.id === category)
-                      ? "border-foreground text-foreground font-semibold"
-                      : "border-transparent text-muted-foreground hover:text-foreground"
-                  }`}
-                  data-testid={`tab-${tab.id}`}
-                >
-                  {tab.label}
-                </Link>
-              ))}
-            </nav>
-            <Button
-              size="sm"
-              onClick={() => setLocation(`/posts/${category}/new`)}
-              data-testid="button-create-post"
-            >
-              <Plus className="w-4 h-4 mr-1" />
-              글쓰기
-            </Button>
-          </div>
+          <nav className="flex items-center gap-6">
+            {tabs.map((tab) => (
+              <Link 
+                key={tab.id} 
+                href={tab.path}
+                className={`py-3 px-1 border-b-2 transition-colors ${
+                  tab.id === category
+                    ? "border-foreground text-foreground font-semibold"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
+                }`}
+                data-testid={`tab-${tab.id}`}
+              >
+                {tab.label}
+              </Link>
+            ))}
+          </nav>
         </div>
       </div>
 
@@ -203,6 +190,15 @@ export default function PostList() {
           </div>
         )}
       </div>
+
+      <Button 
+        size="icon"
+        className="fixed bottom-20 right-6 h-14 w-14 rounded-full shadow-lg z-50"
+        onClick={() => setLocation(`/posts/${category}/new`)}
+        data-testid="button-create-post-fab"
+      >
+        <Plus className="w-6 h-6" />
+      </Button>
 
       <AlertDialog open={confirmInterestOpen} onOpenChange={setConfirmInterestOpen}>
         <AlertDialogContent>
