@@ -91,7 +91,7 @@ export default function Lounge() {
       <Link href={`${currentPath}/new`}>
         <Button 
           size="icon"
-          className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg z-50"
+          className="fixed bottom-20 right-6 h-14 w-14 rounded-full shadow-lg z-50"
           data-testid="button-create-post"
         >
           <Plus className="w-6 h-6" />
