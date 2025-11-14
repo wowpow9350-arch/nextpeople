@@ -1,10 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Image, Check, Mic } from "lucide-react";
 import { useState } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -15,10 +15,10 @@ export default function PostCreate() {
   const { toast } = useToast();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState(params.category || "celeb");
   const userId = "temp-user-id";
 
-  const category = params.category || "free";
-  const categoryName = category === "free" ? "자유 게시판" : "셀소 게시판";
+  const category = selectedCategory;
 
   const createPostMutation = useMutation({
     mutationFn: async () => {
@@ -50,60 +50,88 @@ export default function PostCreate() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-2xl mx-auto p-4 space-y-4">
-        <div className="flex items-center gap-2">
+    <div className="min-h-screen bg-background flex flex-col">
+      {/* 상단 헤더 */}
+      <div className="sticky top-0 bg-background border-b z-10">
+        <div className="flex items-center justify-between px-4 h-14">
           <Button
             variant="ghost"
-            size="icon"
             onClick={() => setLocation(`/posts/${category}`)}
-            data-testid="button-back"
+            data-testid="button-cancel"
+            className="text-muted-foreground"
           >
-            <ArrowLeft className="w-5 h-5" />
+            취소
           </Button>
-          <h1 className="text-xl font-semibold">글쓰기</h1>
+          <h1 className="text-base font-medium">글쓰기</h1>
+          <Button
+            variant="ghost"
+            onClick={handleSubmit}
+            disabled={!title.trim() || !content.trim() || createPostMutation.isPending}
+            data-testid="button-submit"
+            className="text-foreground font-medium"
+          >
+            등록
+          </Button>
         </div>
+      </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{categoryName}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <Input
-                placeholder="제목을 입력하세요"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                data-testid="input-title"
-              />
-            </div>
-            <div>
-              <Textarea
-                placeholder="내용을 입력하세요"
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                className="min-h-64"
-                data-testid="textarea-content"
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={() => setLocation(`/posts/${category}`)}
-                data-testid="button-cancel"
-              >
-                취소
-              </Button>
-              <Button
-                onClick={handleSubmit}
-                disabled={!title.trim() || !content.trim() || createPostMutation.isPending}
-                data-testid="button-submit"
-              >
-                작성하기
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+      {/* 메인 컨텐츠 */}
+      <div className="flex-1 overflow-auto">
+        <div className="p-4 space-y-4">
+          {/* 토픽 선택 */}
+          <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+            <SelectTrigger className="w-full h-12 border-b border-t-0 border-x-0 rounded-none px-0" data-testid="select-category">
+              <SelectValue placeholder="토픽을 선택하세요" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="celeb">셀소</SelectItem>
+              <SelectItem value="free">자유</SelectItem>
+            </SelectContent>
+          </Select>
+
+          {/* 제목 입력 */}
+          <Input
+            placeholder="제목을 입력하세요"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="border-b border-t-0 border-x-0 rounded-none px-0 h-12"
+            data-testid="input-title"
+          />
+
+          {/* 내용 입력 */}
+          <Textarea
+            placeholder="내용을 입력하세요"
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            className="min-h-64 border-0 px-0 resize-none focus-visible:ring-0"
+            data-testid="textarea-content"
+          />
+
+          {/* 안내 문구 */}
+          <div className="text-xs text-muted-foreground leading-relaxed">
+            연락처/SNS계정 공유, 욕설/비방 등 게시물 가이드라인을 위반할 경우 임의로 게시물이 삭제되거나 계정이 이용제한 될 수 있습니다.
+          </div>
+        </div>
+      </div>
+
+      {/* 하단 툴바 */}
+      <div className="sticky bottom-0 bg-background border-t">
+        <div className="flex items-center justify-between px-4 h-14">
+          <div className="flex items-center gap-4">
+            <button className="text-muted-foreground" data-testid="button-image">
+              <Image className="w-5 h-5" />
+            </button>
+            <button className="text-muted-foreground" data-testid="button-checkbox">
+              <Check className="w-5 h-5" />
+            </button>
+            <button className="text-muted-foreground" data-testid="button-mic">
+              <Mic className="w-5 h-5" />
+            </button>
+          </div>
+          <div className="text-xs text-muted-foreground">
+            이성 댓글만 허용
+          </div>
+        </div>
       </div>
     </div>
   );
