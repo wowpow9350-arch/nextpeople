@@ -202,16 +202,6 @@ export default function LikedMatches() {
                 ))}
               </div>
             )}
-
-            {/* 추가 섹션: 내가 프로필을 역어봤어요 */}
-            {likedMatches && likedMatches.length > 0 && (
-              <div className="mt-8">
-                <h2 className="text-base font-medium mb-4">내가 프로필을 역어봤어요</h2>
-                <div className="text-center py-8 text-muted-foreground text-sm">
-                  조회한 프로필이 없습니다
-                </div>
-              </div>
-            )}
           </div>
         </TabsContent>
       </Tabs>
