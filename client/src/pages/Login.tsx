@@ -13,7 +13,7 @@ export default function Login() {
   const [, setLocation] = useLocation();
   const { login } = useAuth();
   const { toast } = useToast();
-  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -22,7 +22,7 @@ export default function Login() {
     e.preventDefault();
     setIsLoading(true);
     try {
-      await login(phone, password);
+      await login(email, password);
       toast({
         title: "로그인 성공",
         description: "환영합니다!",
@@ -30,7 +30,7 @@ export default function Login() {
     } catch (error: any) {
       toast({
         title: "로그인 실패",
-        description: error.message || "전화번호 또는 비밀번호를 확인해주세요",
+        description: error.message || "이메일 또는 비밀번호를 확인해주세요",
         variant: "destructive",
       });
     } finally {
@@ -65,15 +65,15 @@ export default function Login() {
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="phone">전화번호</Label>
+                <Label htmlFor="email">이메일</Label>
                 <Input
-                  id="phone"
-                  type="tel"
-                  placeholder="010-0000-0000"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  id="email"
+                  type="email"
+                  placeholder="example@email.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   className="h-12"
-                  data-testid="input-phone"
+                  data-testid="input-email"
                 />
               </div>
 
@@ -110,7 +110,7 @@ export default function Login() {
               type="submit" 
               className="w-full h-12" 
               data-testid="button-login"
-              disabled={isLoading || !phone || !password}
+              disabled={isLoading || !email || !password}
             >
               {isLoading ? "로그인 중..." : "로그인"}
             </Button>

@@ -25,7 +25,7 @@ export default function Register() {
   const [birthMonth, setBirthMonth] = useState("");
   const [birthDay, setBirthDay] = useState("");
   
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   
@@ -58,7 +58,7 @@ export default function Register() {
         nickname,
         gender,
         birthDate,
-        username,
+        username: email,
         password,
         phone,
       });
@@ -85,7 +85,8 @@ export default function Register() {
     birthYear && 
     birthMonth && 
     birthDay && 
-    username && 
+    email && 
+    email.includes('@') && 
     password && 
     password === confirmPassword && 
     isVerified;
@@ -210,18 +211,18 @@ export default function Register() {
           <h2 className="text-lg font-semibold">계정 만들기</h2>
           
           <div className="space-y-2">
-            <Label htmlFor="username">아이디</Label>
+            <Label htmlFor="email">이메일</Label>
             <Input
-              id="username"
-              type="text"
-              placeholder="아이디를 입력하세요"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              id="email"
+              type="email"
+              placeholder="example@email.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               className="h-12"
-              data-testid="input-username"
+              data-testid="input-email"
             />
             <p className="text-xs text-muted-foreground">
-              영문, 숫자 조합 4-12자
+              로그인 시 사용할 이메일 주소
             </p>
           </div>
 
