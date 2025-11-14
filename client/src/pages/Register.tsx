@@ -7,7 +7,7 @@ import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowLeft } from "lucide-react";
 import GenderSelector from "@/components/GenderSelector";
-import PhoneVerification from "@/components/PhoneVerification";
+import EmailVerification from "@/components/EmailVerification";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
 
@@ -34,6 +34,33 @@ export default function Register() {
   const [isCodeSent, setIsCodeSent] = useState(false);
   const [isVerified, setIsVerified] = useState(false);
 
+  const handleSendEmailCode = () => {
+    if (!email || !email.includes('@')) {
+      toast({
+        title: "이메일 확인",
+        description: "올바른 이메일 주소를 입력해주세요",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    console.log("Sending verification code to email:", email);
+    toast({
+      title: "인증번호 전송",
+      description: `${email}로 인증번호를 전송했습니다`,
+    });
+    setIsCodeSent(true);
+  };
+
+  const handleVerifyEmailCode = () => {
+    console.log("Verifying code:", verificationCode);
+    toast({
+      title: "인증 완료",
+      description: "이메일 인증이 완료되었습니다",
+    });
+    setIsVerified(true);
+  };
+
   const years = Array.from({ length: 50 }, (_, i) => (new Date().getFullYear() - 18 - i).toString());
   const months = Array.from({ length: 12 }, (_, i) => (i + 1).toString().padStart(2, "0"));
   const days = Array.from({ length: 31 }, (_, i) => (i + 1).toString().padStart(2, "0"));
@@ -43,8 +70,8 @@ export default function Register() {
     
     if (!isVerified) {
       toast({
-        title: "휴대폰 인증 필요",
-        description: "휴대폰 인증을 완료해주세요",
+        title: "이메일 인증 필요",
+        description: "이메일 인증을 완료해주세요",
         variant: "destructive",
       });
       return;
@@ -60,7 +87,7 @@ export default function Register() {
         birthDate,
         username: email,
         password,
-        phone,
+        phone: email,
       });
       toast({
         title: "회원가입 성공",
@@ -264,23 +291,19 @@ export default function Register() {
 
         <Separator />
 
-        {/* 4. 휴대폰 인증 */}
+        {/* 4. 이메일 인증 */}
         <div className="space-y-4">
-          <h2 className="text-lg font-semibold">휴대폰 인증</h2>
+          <h2 className="text-lg font-semibold">이메일 인증</h2>
+          <p className="text-sm text-muted-foreground">
+            위에서 입력한 이메일로 인증번호가 전송됩니다
+          </p>
           
-          <PhoneVerification
-            phone={phone}
-            onPhoneChange={setPhone}
+          <EmailVerification
+            email={email}
             verificationCode={verificationCode}
             onVerificationCodeChange={setVerificationCode}
-            onSendCode={() => {
-              console.log("Sending verification code to:", phone);
-              setIsCodeSent(true);
-            }}
-            onVerify={() => {
-              console.log("Verifying code:", verificationCode);
-              setIsVerified(true);
-            }}
+            onSendCode={handleSendEmailCode}
+            onVerify={handleVerifyEmailCode}
             isCodeSent={isCodeSent}
             isVerified={isVerified}
           />
