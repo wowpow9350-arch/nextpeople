@@ -211,7 +211,7 @@ export default function Matching() {
                 </Badge>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3">
                 {slot.matches.map((match, index) => (
                   <MatchCard
                     key={match.id}
@@ -294,9 +294,9 @@ function MatchCard({ match, isUnlocked, onViewProfile, isPending }: MatchCardPro
     return (
       <Card className="overflow-hidden">
         <div className="aspect-[3/4] bg-muted flex items-center justify-center">
-          <div className="text-center space-y-2">
-            <Lock className="w-12 h-12 mx-auto text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">아직 공개되지 않았습니다</p>
+          <div className="text-center space-y-2 px-2">
+            <Lock className="w-8 h-8 mx-auto text-muted-foreground" />
+            <p className="text-xs text-muted-foreground">아직 공개되지<br/>않았습니다</p>
           </div>
         </div>
       </Card>
@@ -325,43 +325,43 @@ function MatchCard({ match, isUnlocked, onViewProfile, isPending }: MatchCardPro
           />
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
-            <p className="text-4xl font-bold text-primary/30">{(user.nickname || user.name)[0]}</p>
+            <p className="text-3xl font-bold text-primary/30">{(user.nickname || user.name)[0]}</p>
           </div>
         )}
-        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-4">
-          <h3 className="text-white text-xl font-semibold">
+        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-3">
+          <h3 className="text-white text-base font-semibold">
             {user.nickname || user.name}, {age}
           </h3>
-          <div className="flex gap-2 mt-2 flex-wrap">
+          <div className="flex gap-1 mt-1 flex-wrap">
             {user.job && (
-              <Badge variant="secondary" className="bg-white/20 text-white border-0">
+              <Badge variant="secondary" className="bg-white/20 text-white border-0 text-xs px-2 py-0">
                 {user.job}
               </Badge>
             )}
             {user.height && (
-              <Badge variant="secondary" className="bg-white/20 text-white border-0">
+              <Badge variant="secondary" className="bg-white/20 text-white border-0 text-xs px-2 py-0">
                 {user.height}cm
               </Badge>
             )}
           </div>
         </div>
       </div>
-      <CardContent className="p-4 space-y-3">
+      <CardContent className="p-3 space-y-2">
         {user.bio && (
-          <p className="text-sm text-muted-foreground line-clamp-2">{user.bio}</p>
+          <p className="text-xs text-muted-foreground line-clamp-2">{user.bio}</p>
         )}
         <Button
           variant="outline"
-          className="w-full"
+          className="w-full h-9 text-sm"
           onClick={onViewProfile}
           data-testid={`button-view-profile-${user.id}`}
         >
           프로필 보기
         </Button>
         {hasAction && (
-          <div className="text-center py-2">
-            <Badge variant={match.action === "like" ? "default" : "secondary"}>
-              {match.action === "like" ? "좋아요를 보냈습니다" : "패스했습니다"}
+          <div className="text-center py-1">
+            <Badge variant={match.action === "like" ? "default" : "secondary"} className="text-xs">
+              {match.action === "like" ? "좋아요 ❤️" : "패스"}
             </Badge>
           </div>
         )}
