@@ -515,6 +515,32 @@ function UserProfile({ user, match, onAction, isPending }: UserProfileProps) {
           </div>
         </div>
 
+        {user.personalValues && user.personalValues.length > 0 && (
+          <div>
+            <h3 className="font-semibold text-lg mb-2">개인 가치관</h3>
+            <div className="flex flex-wrap gap-2">
+              {user.personalValues.map((value) => (
+                <Badge key={value} variant="secondary">
+                  {value}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {user.relationshipValues && user.relationshipValues.length > 0 && (
+          <div>
+            <h3 className="font-semibold text-lg mb-2">연애 가치관</h3>
+            <div className="flex flex-wrap gap-2">
+              {user.relationshipValues.map((value) => (
+                <Badge key={value} variant="secondary">
+                  {value}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        )}
+
         {!hasAction ? (
           <div className="flex gap-3 pt-4">
             <Button

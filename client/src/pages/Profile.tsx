@@ -16,6 +16,8 @@ import { z } from "zod";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import PhotoUploader from "@/components/PhotoUploader";
+import ValueSelector from "@/components/ValueSelector";
+import InterestSelector from "@/components/InterestSelector";
 
 const profileUpdateSchema = insertUserSchema.partial().omit({
   username: true,
@@ -30,6 +32,9 @@ export default function Profile() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [photos, setPhotos] = useState<string[]>([]);
+  const [interests, setInterests] = useState<string[]>([]);
+  const [personalValues, setPersonalValues] = useState<string[]>([]);
+  const [relationshipValues, setRelationshipValues] = useState<string[]>([]);
 
   useEffect(() => {
     if (!authLoading && !currentUser) {
@@ -94,6 +99,9 @@ export default function Profile() {
         smoking: user.smoking || "",
       });
       setPhotos(user.photos || []);
+      setInterests(user.interests || []);
+      setPersonalValues(user.personalValues || []);
+      setRelationshipValues(user.relationshipValues || []);
     }
   }, [user, form]);
 
@@ -103,6 +111,9 @@ export default function Profile() {
       const payload = {
         ...updateData,
         photos,
+        interests,
+        personalValues,
+        relationshipValues,
         height: updateData.height ? Number(updateData.height) : undefined,
       };
       return await apiRequest("PUT", "/api/profile/edit", payload);
@@ -461,20 +472,83 @@ export default function Profile() {
                     )}
                   />
                 </div>
-
-                <div className="flex justify-end pt-4">
-                  <Button
-                    type="submit"
-                    disabled={updateMutation.isPending}
-                    data-testid="button-save-profile"
-                  >
-                    {updateMutation.isPending ? "저장 중..." : "저장"}
-                  </Button>
-                </div>
               </form>
             </Form>
           </CardContent>
         </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>관심사</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <InterestSelector
+              selectedInterests={interests}
+              onInterestsChange={setInterests}
+            />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>가치관</CardTitle>
+            <p className="text-sm text-muted-foreground">나의 가치관을 알려주세요 (각 최대 6개)</p>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <ValueSelector
+              selectedValues={personalValues}
+              onValuesChange={setPersonalValues}
+              options={[
+                "성장과 발전",
+                "안정과 평화",
+                "자유와 독립성",
+                "도전과 모험",
+                "가족과 관계",
+                "성공과 성취",
+                "창의성과 표현",
+                "정의와 공정",
+                "재미와 즐거움",
+                "배려와 공감",
+              ]}
+              maxSelection={6}
+              title="개인 가치관"
+              description="나에게 중요한 가치는 무엇인가요?"
+            />
+
+            <Separator />
+
+            <ValueSelector
+              selectedValues={relationshipValues}
+              onValuesChange={setRelationshipValues}
+              options={[
+                "솔직한 대화",
+                "함께하는 시간",
+                "서로의 공간 존중",
+                "신뢰와 믿음",
+                "따뜻한 스킨십",
+                "서프라이즈와 이벤트",
+                "공통 관심사 공유",
+                "서로의 성장 지원",
+                "금전적 투명성",
+                "갈등 해결 능력",
+              ]}
+              maxSelection={6}
+              title="연애 가치관"
+              description="연애에서 중요하게 생각하는 것은 무엇인가요?"
+            />
+          </CardContent>
+        </Card>
+
+        <div className="sticky bottom-0 bg-background p-4 border-t">
+          <Button
+            onClick={() => form.handleSubmit(onSubmit)()}
+            disabled={updateMutation.isPending}
+            className="w-full"
+            data-testid="button-save-profile"
+          >
+            {updateMutation.isPending ? "저장 중..." : "저장"}
+          </Button>
+        </div>
       </div>
     </div>
   );

@@ -33,6 +33,9 @@ export const users = pgTable("users", {
   drinking: text("drinking"),
   smoking: text("smoking"),
   
+  personalValues: text("personal_values").array().default(sql`ARRAY[]::text[]`),
+  relationshipValues: text("relationship_values").array().default(sql`ARRAY[]::text[]`),
+  
   bonus: integer("bonus").default(100),
   profileCompleted: boolean("profile_completed").default(false),
   createdAt: timestamp("created_at").defaultNow(),

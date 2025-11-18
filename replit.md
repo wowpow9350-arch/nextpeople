@@ -63,7 +63,7 @@ Preferred communication style: Simple, everyday language.
 **ORM**: Drizzle ORM for type-safe database queries and schema management.
 
 **Schema Design**:
-- `users` table: Core user profile with authentication credentials, personal details, lifestyle preferences, profile completion status, and bonus balance
+- `users` table: Core user profile with authentication credentials, personal details, lifestyle preferences (MBTI, religion, drinking, smoking), value-based preferences (personalValues, relationshipValues arrays with max 6 items each), profile completion status, and bonus balance
 - `dailyMatches` table: Time-slotted match records linking users with reveal timestamps
 - `matchActions` table: User interactions (like/pass) on matches
 - `conversations` table: 1:1 chat conversations between mutually matched users
@@ -115,6 +115,25 @@ Preferred communication style: Simple, everyday language.
 - clsx and tailwind-merge for class name composition
 
 ## Recent Changes (November 2025)
+
+### Value-Based Matching System
+Added personal and relationship value selection to enhance profile depth and matching quality:
+
+**Profile Fields**:
+1. **Personal Values** (personalValues array, max 6): "성장과 발전", "안정과 평화", "자유와 독립성", "도전과 모험", "가족과 관계", "성공과 성취", "창의성과 표현", "정의와 공정", "재미와 즐거움", "배려와 공감"
+2. **Relationship Values** (relationshipValues array, max 6): "솔직한 대화", "함께하는 시간", "서로의 공간 존중", "신뢰와 믿음", "따뜻한 스킨십", "서프라이즈와 이벤트", "공통 관심사 공유", "서로의 성장 지원", "금전적 투명성", "갈등 해결 능력"
+
+**UI Components**:
+- ValueSelector: Badge-based multi-select component with visual feedback for selection limits
+- Integrated into ProfileSetup and Profile (edit) pages
+- Displayed in match profiles alongside lifestyle preferences
+
+**Technical Implementation**:
+- Database schema updated with text array fields
+- Form validation ensures max 6 selections per category
+- Disabled state when selection limit reached
+
+
 
 ### Interest Card Viewing System
 Implemented a complete bonus-based interest card viewing system with strong security and privacy protections:

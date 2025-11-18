@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import PhotoUploader from "@/components/PhotoUploader";
 import InterestSelector from "@/components/InterestSelector";
+import ValueSelector from "@/components/ValueSelector";
 
 export default function ProfileSetup() {
   const [, setLocation] = useLocation();
@@ -39,6 +40,9 @@ export default function ProfileSetup() {
   const [religion, setReligion] = useState("");
   const [drinking, setDrinking] = useState("");
   const [smoking, setSmoking] = useState("");
+  
+  const [personalValues, setPersonalValues] = useState<string[]>([]);
+  const [relationshipValues, setRelationshipValues] = useState<string[]>([]);
 
   const saveProfileMutation = useMutation({
     mutationFn: async () => {
@@ -62,6 +66,8 @@ export default function ProfileSetup() {
         religion,
         drinking,
         smoking,
+        personalValues,
+        relationshipValues,
       });
     },
     onSuccess: async () => {
@@ -354,6 +360,56 @@ export default function ProfileSetup() {
                 </Select>
               </div>
             </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>가치관</CardTitle>
+            <p className="text-sm text-muted-foreground">나의 가치관을 알려주세요 (각 최대 6개)</p>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <ValueSelector
+              selectedValues={personalValues}
+              onValuesChange={setPersonalValues}
+              options={[
+                "성장과 발전",
+                "안정과 평화",
+                "자유와 독립성",
+                "도전과 모험",
+                "가족과 관계",
+                "성공과 성취",
+                "창의성과 표현",
+                "정의와 공정",
+                "재미와 즐거움",
+                "배려와 공감",
+              ]}
+              maxSelection={6}
+              title="개인 가치관"
+              description="나에게 중요한 가치는 무엇인가요?"
+            />
+
+            <Separator />
+
+            <ValueSelector
+              selectedValues={relationshipValues}
+              onValuesChange={setRelationshipValues}
+              options={[
+                "솔직한 대화",
+                "함께하는 시간",
+                "서로의 공간 존중",
+                "신뢰와 믿음",
+                "따뜻한 스킨십",
+                "서프라이즈와 이벤트",
+                "공통 관심사 공유",
+                "서로의 성장 지원",
+                "금전적 투명성",
+                "갈등 해결 능력",
+              ]}
+              maxSelection={6}
+              title="연애 가치관"
+              description="연애에서 중요하게 생각하는 것은 무엇인가요?"
+            />
           </CardContent>
         </Card>
 
