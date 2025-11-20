@@ -198,6 +198,14 @@ export const insertUserSchema = createInsertSchema(users).omit({
   updatedAt: true,
 });
 
+// Schema for creating user with custom ID (Replit Auth)
+export const createUserWithIdSchema = createInsertSchema(users).omit({
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  id: z.string(),
+});
+
 // Replit Auth upsert schema
 export const upsertUserSchema = z.object({
   id: z.string(),

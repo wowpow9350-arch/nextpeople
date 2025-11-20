@@ -200,9 +200,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/auth/me", (req, res) => {
     if (req.isAuthenticated() && req.user) {
       const user = req.user as any;
-      // Remove sensitive fields
-      const { password, replitAuth, access_token, refresh_token, expires_at, ...userWithoutSensitiveData } = user;
-      res.json({ user: userWithoutSensitiveData });
+      
+      // Return only safe, non-sensitive fields
+      // Excludes: phone, birthDate, bonus, OAuth tokens (stored in oauthTokenStore)
+      const safeUser = {
+        id: user.id,
+        username: user.username,
+        name: user.name,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        profileImageUrl: user.profileImageUrl,
+        gender: user.gender,
+        profileCompleted: user.profileCompleted,
+        // Only include non-sensitive profile fields if profile is completed
+        ...(user.profileCompleted && {
+          height: user.height,
+          job: user.job,
+          education: user.education,
+          religion: user.religion,
+          drinking: user.drinking,
+          smoking: user.smoking,
+          mbti: user.mbti,
+          interests: user.interests,
+          photos: user.photos,
+          bio: user.bio,
+          personalValues: user.personalValues,
+          relationshipValues: user.relationshipValues,
+        }),
+      };
+      
+      res.json({ user: safeUser });
     } else {
       res.status(401).json({ error: "인증되지 않은 사용자입니다" });
     }

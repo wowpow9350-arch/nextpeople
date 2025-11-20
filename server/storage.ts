@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { users, dailyMatches, matchActions, conversations, messages, posts, postComments, postReactions, interests, notifications, blockedContacts, shopProducts, purchases, bonusTransactions, type User, type InsertUser, type UpsertUser, type DailyMatch, type InsertDailyMatch, type MatchAction, type InsertMatchAction, type Conversation, type InsertConversation, type Message, type InsertMessage, type Post, type InsertPost, type PostComment, type InsertPostComment, type PostReaction, type InsertPostReaction, type Interest, type InsertInterest, type Notification, type InsertNotification, type BlockedContact, type InsertBlockedContact, type ShopProduct, type InsertShopProduct, type Purchase, type InsertPurchase, type BonusTransaction, type InsertBonusTransaction, type SenderPreview } from "@shared/schema";
+import { users, dailyMatches, matchActions, conversations, messages, posts, postComments, postReactions, interests, notifications, blockedContacts, shopProducts, purchases, bonusTransactions, createUserWithIdSchema, type User, type InsertUser, type UpsertUser, type DailyMatch, type InsertDailyMatch, type MatchAction, type InsertMatchAction, type Conversation, type InsertConversation, type Message, type InsertMessage, type Post, type InsertPost, type PostComment, type InsertPostComment, type PostReaction, type InsertPostReaction, type Interest, type InsertInterest, type Notification, type InsertNotification, type BlockedContact, type InsertBlockedContact, type ShopProduct, type InsertShopProduct, type Purchase, type InsertPurchase, type BonusTransaction, type InsertBonusTransaction, type SenderPreview } from "@shared/schema";
 import { eq, and, or, desc, like, sql } from "drizzle-orm";
 
 export interface IStorage {
@@ -111,10 +111,13 @@ export class DbStorage implements IStorage {
   }
 
   async createUserWithId(userId: string, userData: Partial<User>): Promise<User> {
-    const result = await db.insert(users).values({
+    // Validate and merge with userId
+    const validatedData = createUserWithIdSchema.parse({
       id: userId,
       ...userData,
-    } as any).returning();
+    });
+    
+    const result = await db.insert(users).values(validatedData).returning();
     return result[0];
   }
 
