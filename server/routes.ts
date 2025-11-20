@@ -112,12 +112,18 @@ const messageCreateSchema = insertMessageSchema;
 
 // Helper middleware to support both auth methods
 const isAuthenticated = (req: any, res: any, next: any) => {
-  // Check if using Replit Auth
-  if (req.user?.claims?.sub) {
+  // First check if user is authenticated
+  if (!req.isAuthenticated() || !req.user) {
+    return res.status(401).json({ message: "인증되지 않은 사용자입니다" });
+  }
+
+  // Check if using Replit Auth (has replitAuth flag)
+  if (req.user.replitAuth) {
     return isAuthenticatedReplit(req, res, next);
   }
-  // Otherwise use legacy auth
-  return isAuthenticatedLegacy(req, res, next);
+  
+  // Legacy auth user - already authenticated via session
+  return next();
 };
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -190,11 +196,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
-  // Legacy auth/me endpoint
+  // Auth/me endpoint (supports both auth methods)
   app.get("/api/auth/me", (req, res) => {
     if (req.isAuthenticated() && req.user) {
-      const { password, ...userWithoutPassword } = req.user as any;
-      res.json({ user: userWithoutPassword });
+      const user = req.user as any;
+      // Remove sensitive fields
+      const { password, replitAuth, access_token, refresh_token, expires_at, ...userWithoutSensitiveData } = user;
+      res.json({ user: userWithoutSensitiveData });
     } else {
       res.status(401).json({ error: "인증되지 않은 사용자입니다" });
     }

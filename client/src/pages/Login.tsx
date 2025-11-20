@@ -5,7 +5,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Separator } from "@/components/ui/separator";
 import { Heart } from "lucide-react";
+import { SiGoogle, SiApple } from "react-icons/si";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 
@@ -45,6 +47,11 @@ export default function Login() {
     setLocation("/matching");
   };
 
+  const handleSocialLogin = () => {
+    // Redirect to Replit Auth login
+    window.location.href = "/api/login";
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
       <Card className="w-full max-w-md">
@@ -62,7 +69,43 @@ export default function Login() {
           </div>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleLogin} className="space-y-6">
+          <div className="space-y-6">
+            <div className="space-y-3">
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full h-12 gap-3"
+                onClick={handleSocialLogin}
+                data-testid="button-google-login"
+              >
+                <SiGoogle className="w-5 h-5" />
+                Google로 계속하기
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full h-12 gap-3"
+                onClick={handleSocialLogin}
+                data-testid="button-apple-login"
+              >
+                <SiApple className="w-5 h-5" />
+                Apple로 계속하기
+              </Button>
+            </div>
+
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <Separator />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-card px-2 text-muted-foreground">
+                  또는
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <form onSubmit={handleLogin} className="space-y-6 mt-6">
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="email">이메일</Label>

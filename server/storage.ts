@@ -8,6 +8,7 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   getUserByPhone(phone: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  createUserWithId(userId: string, userData: Partial<User>): Promise<User>;
   updateUserProfile(id: string, profile: Partial<User>): Promise<User | undefined>;
   
   getPotentialMatches(userId: string, gender: string, limit: number): Promise<User[]>;
@@ -106,6 +107,14 @@ export class DbStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const result = await db.insert(users).values(insertUser).returning();
+    return result[0];
+  }
+
+  async createUserWithId(userId: string, userData: Partial<User>): Promise<User> {
+    const result = await db.insert(users).values({
+      id: userId,
+      ...userData,
+    } as any).returning();
     return result[0];
   }
 
