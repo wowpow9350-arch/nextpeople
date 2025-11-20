@@ -69,43 +69,7 @@ export default function Login() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="space-y-6">
-            <div className="space-y-3">
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full h-12 gap-3"
-                onClick={handleSocialLogin}
-                data-testid="button-google-login"
-              >
-                <SiGoogle className="w-5 h-5" />
-                Google로 계속하기
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full h-12 gap-3"
-                onClick={handleSocialLogin}
-                data-testid="button-apple-login"
-              >
-                <SiApple className="w-5 h-5" />
-                Apple로 계속하기
-              </Button>
-            </div>
-
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <Separator />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">
-                  또는
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <form onSubmit={handleLogin} className="space-y-6 mt-6">
+          <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="email">이메일</Label>
@@ -174,6 +138,40 @@ export default function Login() {
                 asChild
               >
                 <Link href="/account-recovery">아이디/비밀번호 찾기</Link>
+              </Button>
+            </div>
+
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <Separator />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-card px-2 text-muted-foreground">
+                  또는
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full h-12 gap-3"
+                onClick={handleSocialLogin}
+                data-testid="button-google-login"
+              >
+                <SiGoogle className="w-5 h-5" />
+                Google로 계속하기
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full h-12 gap-3"
+                onClick={handleSocialLogin}
+                data-testid="button-apple-login"
+              >
+                <SiApple className="w-5 h-5" />
+                Apple로 계속하기
               </Button>
             </div>
 
