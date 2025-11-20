@@ -1,7 +1,5 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import passport from "passport";
-import bcrypt from "bcrypt";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -11,7 +9,7 @@ import { conversations } from "@shared/schema";
 import { insertMatchActionSchema, insertMessageSchema, insertPostSchema, insertPostCommentSchema, insertPostReactionSchema, insertInterestSchema } from "@shared/schema";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
-import { isAuthenticated } from "./auth";
+import { isAuthenticated } from "./replitAuth";
 
 const uploadDir = path.join(process.cwd(), "uploads");
 if (!fs.existsSync(uploadDir)) {
@@ -111,77 +109,18 @@ const messageCreateSchema = insertMessageSchema;
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
-  app.post("/api/auth/register", async (req, res) => {
+  // Replit Auth user endpoint
+  app.get("/api/auth/user", isAuthenticated, async (req: any, res) => {
     try {
-      const validatedData = registerSchema.parse(req.body);
-      
-      const existingUser = await storage.getUserByUsername(validatedData.username);
-      if (existingUser) {
-        return res.status(400).json({ error: "사용자명이 이미 존재합니다" });
-      }
-
-      const existingPhone = await storage.getUserByPhone(validatedData.phone);
-      if (existingPhone) {
-        return res.status(400).json({ error: "이미 등록된 전화번호입니다" });
-      }
-
-      const hashedPassword = await bcrypt.hash(validatedData.password, 10);
-
-      const newUser = await storage.createUser({
-        ...validatedData,
-        password: hashedPassword,
-        profileCompleted: false,
-      });
-
-      req.login(newUser, (err) => {
-        if (err) {
-          return res.status(500).json({ error: "로그인에 실패했습니다" });
-        }
-        const { password, ...userWithoutPassword } = newUser;
-        res.json({ user: userWithoutPassword });
-      });
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ error: "잘못된 회원가입 정보입니다", details: error.errors });
-      }
-      console.error("Registration error:", error);
-      res.status(500).json({ error: "회원가입에 실패했습니다" });
-    }
-  });
-
-  app.post("/api/auth/login", (req, res, next) => {
-    passport.authenticate("local", (err: any, user: any, info: any) => {
-      if (err) {
-        return res.status(500).json({ error: "로그인 중 오류가 발생했습니다" });
-      }
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
       if (!user) {
-        return res.status(401).json({ error: info?.message || "로그인에 실패했습니다" });
+        return res.status(404).json({ message: "User not found" });
       }
-      req.login(user, (loginErr) => {
-        if (loginErr) {
-          return res.status(500).json({ error: "로그인에 실패했습니다" });
-        }
-        const { password, ...userWithoutPassword } = user;
-        return res.json({ user: userWithoutPassword });
-      });
-    })(req, res, next);
-  });
-
-  app.post("/api/auth/logout", (req, res) => {
-    req.logout((err) => {
-      if (err) {
-        return res.status(500).json({ error: "로그아웃에 실패했습니다" });
-      }
-      res.json({ message: "로그아웃 되었습니다" });
-    });
-  });
-
-  app.get("/api/auth/me", (req, res) => {
-    if (req.isAuthenticated() && req.user) {
-      const { password, ...userWithoutPassword } = req.user as any;
-      res.json({ user: userWithoutPassword });
-    } else {
-      res.status(401).json({ error: "인증되지 않은 사용자입니다" });
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
     }
   });
 
