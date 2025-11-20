@@ -79,11 +79,43 @@ Preferred communication style: Simple, everyday language.
 
 ### Authentication
 
-**Current Implementation**: Basic username/password authentication with phone verification flow (UI implemented, backend integration pending). Profile editing uses temporary user ID ("temp-user-id") for demo purposes; to be replaced with authenticated session-based user context.
+**Dual Authentication System**: Supports both legacy username/password and Replit Auth (Google, Apple, GitHub, X, email/password social login).
 
-**Session Management**: Connect-pg-simple for PostgreSQL-backed session storage (dependency present).
+**Legacy Authentication**:
+- Username/password with phone verification flow
+- Passport local strategy for authentication
+- Password hashing with bcrypt
 
-**Security Considerations**: Password storage and verification logic to be implemented with proper hashing (bcrypt or similar).
+**Replit Auth (OAuth)**:
+- OpenID Connect integration via `openid-client` library
+- Multi-provider support (Google, Apple, GitHub, X)
+- Server-side token storage in `oauthTokenStore` (in-memory, isolated from sessions)
+- Automatic token refresh with graceful error handling
+- User creation with Zod validation via `createUserWithIdSchema`
+
+**Session Management**: 
+- PostgreSQL-backed sessions via `connect-pg-simple`
+- Sessions table for persistent session storage
+- OAuth tokens stored separately in `oauthTokenStore` (never in sessions)
+
+**Security Hardening (Option B - Complete)**:
+1. **OAuth Token Isolation**: Tokens stored exclusively in server-side memory (`oauthTokenStore`), never serialized into Express sessions
+2. **Safe DTO for /api/auth/me**: Endpoint returns only non-sensitive fields, excluding:
+   - `phone` (PII)
+   - `birthDate` (PII)
+   - `bonus` (sensitive financial data)
+   - OAuth tokens (stored separately)
+3. **Passport Serialization**: Only stores user ID and `replitAuth` flag in session
+4. **Type Safety**: `createUserWithIdSchema` validates all Replit Auth user creation
+5. **Token Lifecycle**: Tokens deleted on logout, refreshed on middleware checks
+6. **Null Safety**: TypeScript guards ensure user objects exist before operations
+
+**API Endpoints**:
+- `GET /api/auth/me` - Returns safe user DTO (both auth methods)
+- `POST /api/auth/login` - Legacy username/password login
+- `POST /api/auth/logout` - Logout (clears session + OAuth tokens)
+- `GET /api/auth/replit` - Initiate Replit Auth flow
+- `GET /api/callback` - OAuth callback handler
 
 ### External Dependencies
 
