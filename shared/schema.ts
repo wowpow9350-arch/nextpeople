@@ -1,19 +1,40 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, date, integer, timestamp, boolean, unique, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, date, integer, timestamp, boolean, unique, pgEnum, index, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 export const reactionTypeEnum = pgEnum("reaction_type_enum", ["like", "dislike"]);
 
+// Session storage table for Replit Auth
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  name: text("name").notNull(),
-  nickname: text("nickname").notNull(),
-  gender: varchar("gender", { length: 10 }).notNull(),
-  birthDate: date("birth_date").notNull(),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
-  phone: text("phone").notNull().unique(),
+  
+  // Replit Auth fields (for new users)
+  email: varchar("email").unique(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  
+  // Legacy auth fields (for existing users, now optional)
+  username: text("username").unique(),
+  password: text("password"),
+  phone: text("phone").unique(),
+  
+  // Profile fields (some required for dating app)
+  name: text("name"),
+  nickname: text("nickname"),
+  gender: varchar("gender", { length: 10 }),
+  birthDate: date("birth_date"),
   
   photos: text("photos").array().default(sql`ARRAY[]::text[]`),
   bio: text("bio"),
@@ -39,6 +60,7 @@ export const users = pgTable("users", {
   bonus: integer("bonus").default(100),
   profileCompleted: boolean("profile_completed").default(false),
   createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const dailyMatches = pgTable("daily_matches", {
@@ -173,6 +195,16 @@ export const bonusTransactions = pgTable("bonus_transactions", {
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
+  updatedAt: true,
+});
+
+// Replit Auth upsert schema
+export const upsertUserSchema = z.object({
+  id: z.string(),
+  email: z.string().nullable().optional(),
+  firstName: z.string().nullable().optional(),
+  lastName: z.string().nullable().optional(),
+  profileImageUrl: z.string().nullable().optional(),
 });
 
 export const insertDailyMatchSchema = createInsertSchema(dailyMatches).omit({
@@ -246,6 +278,7 @@ export const insertBonusTransactionSchema = createInsertSchema(bonusTransactions
 });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
+export type UpsertUser = z.infer<typeof upsertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertDailyMatch = z.infer<typeof insertDailyMatchSchema>;
 export type DailyMatch = typeof dailyMatches.$inferSelect;
