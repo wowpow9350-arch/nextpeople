@@ -1,9 +1,10 @@
 import { db } from "./db";
-import { users, dailyMatches, matchActions, conversations, messages, posts, postComments, postReactions, interests, notifications, blockedContacts, shopProducts, purchases, bonusTransactions, type User, type InsertUser, type DailyMatch, type InsertDailyMatch, type MatchAction, type InsertMatchAction, type Conversation, type InsertConversation, type Message, type InsertMessage, type Post, type InsertPost, type PostComment, type InsertPostComment, type PostReaction, type InsertPostReaction, type Interest, type InsertInterest, type Notification, type InsertNotification, type BlockedContact, type InsertBlockedContact, type ShopProduct, type InsertShopProduct, type Purchase, type InsertPurchase, type BonusTransaction, type InsertBonusTransaction, type SenderPreview } from "@shared/schema";
+import { users, dailyMatches, matchActions, conversations, messages, posts, postComments, postReactions, interests, notifications, blockedContacts, shopProducts, purchases, bonusTransactions, type User, type InsertUser, type UpsertUser, type DailyMatch, type InsertDailyMatch, type MatchAction, type InsertMatchAction, type Conversation, type InsertConversation, type Message, type InsertMessage, type Post, type InsertPost, type PostComment, type InsertPostComment, type PostReaction, type InsertPostReaction, type Interest, type InsertInterest, type Notification, type InsertNotification, type BlockedContact, type InsertBlockedContact, type ShopProduct, type InsertShopProduct, type Purchase, type InsertPurchase, type BonusTransaction, type InsertBonusTransaction, type SenderPreview } from "@shared/schema";
 import { eq, and, or, desc, like, sql } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
   getUserByUsername(username: string): Promise<User | undefined>;
   getUserByPhone(phone: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
@@ -70,6 +71,27 @@ export class DbStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
     const result = await db.select().from(users).where(eq(users.id, id));
     return result[0];
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values({
+        ...userData,
+        updatedAt: new Date(),
+      })
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          email: userData.email,
+          firstName: userData.firstName,
+          lastName: userData.lastName,
+          profileImageUrl: userData.profileImageUrl,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
